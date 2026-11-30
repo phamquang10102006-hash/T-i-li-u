@@ -1,0 +1,372 @@
+# SỔ TAY VẤN ĐÁP ĐỒ ÁN TOÀN DIỆN (DEFENSE MASTER HANDBOOK)
+# HỆ THỐNG QUẢN LÝ PHÒNG TẬP THỂ THAO (GYM MANAGEMENT SYSTEM)
+
+> **Tài liệu tham chiếu mã nguồn:** [`Document/init_docker_db.sql`](init_docker_db.sql) | [`Document/predevrule.md`](predevrule.md) | [`Document/dev_rule.md`](dev_rule.md) | [`Document/dev_mapping.md`](dev_mapping.md) | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)
+
+---
+
+## LỜI MỞ ĐẦU: ĐỊNH VỊ TÂM LÝ GIẢNG VIÊN & TIÊU CHÍ ĐÁNH GIÁ
+Thầy chấm đồ án theo tư duy **Kỹ sư Phần mềm (Software Engineer)**:
+1. **Không chấm học vẹt cú pháp C#:** C#/.NET chỉ là phương tiện. Mục tiêu là phương pháp luận giải quyết bài toán thực tế.
+2. **Cực kỳ dị ứng với "Code do AI sinh mà bản thân không hiểu":** Thầy sẽ soi kỹ mối nối, luồng dữ liệu, cách debug và bảo mật API.
+3. **Trọng tâm đánh giá:** 
+   * Lược đồ CSDL & Quy trình nghiệp vụ phối hợp lớn (End-to-End).
+   * Kiến trúc phần mềm (C4 Container, Module, Mối nối API, ORM).
+   * Quy trình kiểm thử (Unit test, CI Pipeline, đo lường chất lượng).
+   * Khả năng làm việc nhóm trên Git & Docker.
+
+---
+
+# PHẦN 1: KỊCH BẢN DEMO SẢN PHẨM "5 - 7 PHÚT QUẢNG CÁO"
+
+Thầy dặn: *"Demo nhanh chóng, giống như quảng cáo sản phẩm, nói trong vòng 5 - 7 phút thôi, vừa Desktop vừa Web"*.
+
+### 1.1. Thứ tự mở ứng dụng trước khi bước lên bàn vấn đáp
+1. Docker Desktop đã chạy container `mssql` (SQL Server 2022).
+2. Backend API đã chạy ngầm tại cổng `http://localhost:5000` (hoặc mở sẵn Swagger `/swagger`).
+3. Mở sẵn App Desktop **WinUI 3** (`GymManagement.Desktop`).
+4. Mở sẵn Trình duyệt Web **Blazor Server** (`GymManagement.Web`), bấm `F12` chuyển sang chế độ màn hình di động (Responsive Phone).
+
+### 1.2. Kịch bản phối hợp thời gian thực (0:00 - 6:30)
+
+| Thời gian | Hành động trên màn hình | Lời thoại mẫu trước Thầy/Cô |
+| :--- | :--- | :--- |
+| **0:00 – 1:00** | Đứng thẳng, mở 2 cửa sổ Desktop và Web song song trên màn hình. | *"Kính thưa thầy, hệ thống Gym Management của nhóm em giải quyết bài toán vận hành khép kín cho phòng gym chuyên nghiệp. Hệ thống gồm 2 khối client: **Desktop WinUI 3** cho Lễ tân quầy xử lý tác vụ tốc độ cao; và **Web Blazor** cho Hội viên và Huấn luyện viên PT tự phục vụ trên điện thoại di động."* |
+| **1:00 – 2:30** | Trên Desktop: Vào `MembersPage` $\rightarrow$ Đăng ký nhanh 1 hội viên mới $\rightarrow$ Chuyển sang `PosBillingPage` chọn gói VIP 3 Tháng $\rightarrow$ Bấm "Thanh toán". | *"Tại quầy lễ tân, khách đến đăng ký, tiếp tân tạo hồ sơ chỉ với 2 bước. Tại màn hình POS, hệ thống tích hợp sinh mã **VietQR động chuẩn NAPAS 247**. Khách chuyển khoản hoặc trả tiền mặt, thu ngân bấm xác nhận $\rightarrow$ Hệ thống tự động in biên lai in nhiệt chuẩn K80."* |
+| **2:30 – 4:30** | Chuyển sang trình duyệt Web: Đăng nhập tài khoản Hội viên vừa tạo $\rightarrow$ Mở Thẻ tập số $\rightarrow$ Vào tab "Đặt lịch PT" $\rightarrow$ Chọn lịch rảnh của PT sáng mai $\rightarrow$ Bấm Đặt lịch. | *"Ngay sau khi hóa đơn thanh toán xong, Hội viên mở Web Portal trên điện thoại: Thẻ tập số đã được kích hoạt kèm **Mã QR động**. Hội viên chủ động xem thời khóa biểu rảnh của Huấn luyện viên được gán để đặt ca tập 1-1 mà không cần gọi điện thoại."* |
+| **4:30 – 5:30** | Mở tab ẩn danh Web: Đăng nhập tài khoản PT $\rightarrow$ Thấy lịch hẹn mới $\rightarrow$ Bấm vào nhập chỉ số **InBody** (cân nặng, cơ, mỡ) $\rightarrow$ Xác nhận hoàn tất ca dạy. | *"Phía Huấn luyện viên PT, họ quản lý lịch dạy trực quan. Sau buổi tập, PT cập nhật chỉ số thể hình InBody của học viên và xác nhận hoàn tất buổi dạy $\rightarrow$ Hệ thống tự động trừ 1 buổi tập PT của hội viên."* |
+| **5:30 – 6:30** | Quay lại Desktop: Mở trang `CheckInCounterPage` $\rightarrow$ Bật webcam quét mã QR trên điện thoại hội viên $\rightarrow$ Hiện đèn xanh "Chào mừng hội viên". | *"Khép lại quy trình là chức năng điểm danh thường nhật tại quầy: Khi hội viên đến phòng tập, camera quét mã QR trên điện thoại $<100\text{ms}$, hệ thống tự kiểm tra hạn dùng, trừ 1 lượt tập và cho phép vào cửa."* |
+| **Kết luận** | Chuyển sang màn hình Diagram CSDL. | *"Toàn bộ dữ liệu giữa Desktop và Web được đồng bộ thông qua Backend ASP.NET Core API và CSDL SQL Server trên Docker. Em xin kết thúc phần demo sản phẩm ạ!"* |
+
+---
+
+# PHẦN 2: BẢN ĐỒ 10 BẢNG CSDL (ĐỐI PHÓ VIỆC CHỌN NGẪU NHIÊN 1 BẢNG)
+
+Thầy dặn: *"Mở CSDL ra xem... bảng này phục vụ chức năng nào, quy trình nghiệp vụ của nó ra sao?"*
+
+```mermaid
+erDiagram
+    Role ||--o{ User : "phân quyền (1:N)"
+    User ||--o{ MemberSubscription : "sở hữu gói (1:N)"
+    PackagePlan ||--o{ MemberSubscription : "danh mục gói (1:N)"
+    MemberSubscription ||--o{ Invoice : "thanh toán (1:N)"
+    MemberSubscription ||--o{ CheckInLog : "quét vào cổng (1:N)"
+    User ||--o{ PTAvailability : "PT mở lịch rảnh (1:N)"
+    User ||--o{ PTTrainingSession : "PT phụ trách (1:N)"
+    User ||--o{ PTTrainingSession : "Hội viên tham gia (1:N)"
+    PTTrainingSession ||--o| MemberBodyMetric : "chỉ số sau ca (1:1)"
+    User ||--o{ Notification : "nhận thông báo (1:N)"
+```
+
+### 2.1. Ma trận ánh xạ 10 Bảng CSDL
+| STT | Bảng CSDL | Use Case (Phân hệ) | Màn hình Giao diện (UI) | Tác nhân chính |
+| :---: | :--- | :--- | :--- | :--- |
+| 1 | `Role` | UC01, UC07 | `StaffManagementPage` (Desktop) | Super Admin |
+| 2 | `[User]` | UC01, UC02, UC04, UC07 | `LoginPage`, `MembersPage` (Desktop/Web) | Toàn bộ tác nhân |
+| 3 | `PackagePlan` | UC07, UC02 | `PackageCatalogPage` (Desktop), Web Portal | Super Admin, Lễ tân |
+| 4 | `MemberSubscription` | UC02, UC03, UC09 | `MembersPage` (Desktop), `Profile` (Web) | Lễ tân, Hội viên |
+| 5 | `Invoice` | UC05, UC06 | `PosBillingPage`, `ReceiptPreviewDialog` | Thu ngân, Quản lý |
+| 6 | `CheckInLog` | UC03, UC06 | `CheckInCounterPage` (Desktop) | Lễ tân |
+| 7 | `PTAvailability` | UC08.1, UC10.1 | `PtSchedulePage` (Web), `BookPtPage` (Web) | Huấn luyện viên PT |
+| 8 | `PTTrainingSession` | UC04, UC08, UC10 | `PtSessionDetailPage` (Web), `MemberSessions` | PT, Hội viên |
+| 9 | `MemberBodyMetric` | UC08.2, UC09 | `InBodyProgressPage` (Web Portal) | PT, Hội viên |
+| 10 | `Notification` | UC02, UC04, UC05, UC10 | `NotificationBell.razor` (Web/Desktop) | Toàn bộ tác nhân |
+
+---
+
+### 2.2. Phân tích Chi tiết Từng Bảng (10/10 Bảng)
+
+#### ⭐ BẢNG 1: `Role` (Phân quyền Vai trò)
+* **Ý nghĩa:** Định nghĩa 4 nhóm quyền hạn truy cập: `SUPERADMIN`, `ADMIN` (Lễ tân/Thu ngân), `PT` (Huấn luyện viên), `MEMBER` (Hội viên).
+* **Khóa:** `PK`: `RoleID` (`VARCHAR(10)`).
+* **Quy trình dữ liệu:** Bảng danh mục tĩnh, nạp sẵn qua Seeding (`init_docker_db.sql`). Chỉ đọc (`SELECT`) khi gán vai trò nhân sự hoặc nạp Claims khi đăng nhập.
+* **Câu hỏi xoáy:** *"Sao không dùng Enum số nguyên trong code C# mà phải tạo bảng trong CSDL?"*
+  * $\rightarrow$ **Đáp án:** *"Dạ để đảm bảo tính **Toàn vẹn tham chiếu (Referential Integrity)** thông qua Foreign Key với bảng `[User]`. CSDL sẽ tự động từ chối nếu có ai cố tình INSERT một tài khoản có Role rác không hợp lệ."*
+
+#### ⭐ BẢNG 2: `[User]` (Tài khoản & Người dùng)
+* **Ý nghĩa:** Quản lý hồ sơ định danh duy nhất của toàn bộ nhân viên và hội viên trong phòng gym.
+* **Khóa:** `PK`: `UserName` (`VARCHAR(10)`); `FK`: `RoleID` $\rightarrow$ `Role(RoleID)`.
+* **Quy trình dữ liệu:**
+  * `INSERT`: Khi Lễ tân tiếp nhận hội viên mới hoặc Super Admin tuyển dụng nhân viên.
+  * `UPDATE`: Đổi mật khẩu (`PasswordHash`), cập nhật SĐT/Email, hoặc đổi `Status = 'BLOCKED'` khi khóa tài khoản.
+* **Thuộc tính đắt giá:** `PasswordHash` (`VARCHAR(255)`) lưu mã băm BCrypt; `FullName` (`NVARCHAR(50)`) hỗ trợ tiếng Việt có dấu.
+* **Câu hỏi xoáy:** *"Tại sao em không tách làm 3 bảng: `Admin`, `PT`, `Member`?"*
+  * $\rightarrow$ **Đáp án:** *"Dạ để **tối ưu hóa luồng xác thực đăng nhập duy nhất (Single Authentication Pipeline)**. API chỉ cần truy vấn đúng 1 bảng duy nhất khi người dùng đăng nhập, tránh lặp lại các cột chung (Họ tên, SĐT, PasswordHash), và giúp việc luân chuyển vai trò nhân sự cực kỳ linh hoạt mà không phải di chuyển dữ liệu giữa các bảng."*
+
+#### ⭐ BẢNG 3: `PackagePlan` (Danh mục Gói tập)
+* **Ý nghĩa:** Bảng giá và chính sách quyền lợi của phòng gym (như bảng thực đơn dịch vụ).
+* **Khóa:** `PK`: `PlanId` (`VARCHAR(10)`).
+* **Thuộc tính đắt giá:** `DurationDays` (Số ngày hiệu lực); `Price` (`DECIMAL(19, 0)` chống sai số dấu phẩy động); `is_PtIncluded` (`TINYINT` cờ có kèm PT hay không); `TotalPtSessions` (Số buổi PT kèm).
+* **Quy trình dữ liệu:** Admin thêm/sửa gói tập. Khi ngừng kinh doanh thì đổi `is_Active = 0` (Xóa mềm - Soft Delete) chứ không xóa cứng (`DELETE`).
+* **Câu hỏi xoáy:** *"Tại sao bảng này không lưu ngày bắt đầu và kết thúc gói tập của khách?"*
+  * $\rightarrow$ **Đáp án:** *"Dạ vì đây là **bảng danh mục dùng chung**. Ngày bắt đầu và kết thúc cụ thể của từng khách hàng phải lưu ở bảng hợp đồng `MemberSubscription`."*
+
+#### ⭐ BẢNG 4: `MemberSubscription` (Hợp đồng Gói tập - Trái tim hệ thống)
+* **Ý nghĩa:** Quản lý hợp đồng dịch vụ cụ thể của từng hội viên sau khi mua gói.
+* **Khóa:** `PK`: `SubscriptionId` (`VARCHAR(10)`); `FK`: `UserName` $\rightarrow$ `[User]`, `PlanId` $\rightarrow$ `PackagePlan`, `AssignedPtId` $\rightarrow$ `[User]` (PT phụ trách).
+* **Thuộc tính đắt giá:**
+  * `QrCode` (`VARCHAR(255)`): Mã thẻ tập số (Có `UNIQUE NONCLUSTERED INDEX` chống trùng lặp).
+  * `RemainingCheckInSessions` & `RemainingPtSessions`: Số buổi tự tập và buổi PT còn lại.
+  * `FreezeStartDate` & `FreezeEndDate`: Hỗ trợ nghiệp vụ **Bảo lưu gói tập**.
+  * `Status`: `PENDING` $\rightarrow$ `ACTIVE` $\rightarrow$ `FROZEN` $\rightarrow$ `EXPIRED` / `CANCELLED`.
+* **Quy trình dữ liệu:**
+  1. Khách mua gói $\rightarrow$ `INSERT` trạng thái `PENDING`.
+  2. Thu tiền xong $\rightarrow$ `UPDATE Status = 'ACTIVE'`, tính `StartDate = Hôm nay`, `EndDate = Hôm nay + DurationDays`, cấp mã `QrCode`.
+  3. Mỗi lần khách quét mã vào cổng $\rightarrow$ `UPDATE RemainingCheckInSessions = RemainingCheckInSessions - 1`.
+  4. Khách xin bảo lưu $\rightarrow$ `UPDATE Status = 'FROZEN'`.
+* **Câu hỏi xoáy:** *"Làm sao hệ thống biết khi nào một gói tập hết hạn?"*
+  * $\rightarrow$ **Đáp án:** *"Dạ có 2 điều kiện kiểm tra đồng thời: Khi `RemainingCheckInSessions <= 0` HOẶC ngày hiện tại `GETDATE() > EndDate`. Khi đó Backend Service sẽ tự chuyển `Status = 'EXPIRED'`."*
+
+#### ⭐ BẢNG 5: `Invoice` (Hóa đơn Thanh toán POS & VietQR)
+* **Ý nghĩa:** Chứng từ kế toán xác nhận dòng tiền thu - chi của phòng gym.
+* **Khóa:** `PK`: `InvoiceId` (`VARCHAR(10)`); `UQ`: `InvoiceCode` (Mã in trên phiếu thu như `INV-2026-001`); `FK`: `SubscriptionId`, `UserName`, `CreatedByAdminId` (Thu ngân lập phiếu).
+* **Thuộc tính đắt giá:** `TotalAmount` & `RefundAmount` (`DECIMAL(19, 0)`); `PaymentMethod` (`CASH`, `VIETQR_NAPAS`, `POS_CARD`); `Status` (`PENDING`, `PAID`, `REFUNDED`).
+* **Quy trình dữ liệu:**
+  1. Thu ngân bấm lập hóa đơn $\rightarrow$ `INSERT` với trạng thái `PENDING`.
+  2. Khách trả tiền mặt hoặc quét VietQR thành công $\rightarrow$ `UPDATE Status = 'PAID'`, `paid_at = GETDATE()`.
+  3. Khách hủy hợp đồng hoàn tiền $\rightarrow$ `UPDATE Status = 'REFUNDED'`, ghi nhận số tiền vào `RefundAmount` và lý do vào `RefundReason`. **Tuyệt đối không xóa dòng hóa đơn này.**
+* **Câu hỏi xoáy:** *"Tại sao cần lưu `CreatedByAdminId`?"*
+  * $\rightarrow$ **Đáp án:** *"Dạ phục vụ **Kiểm toán nội bộ (Audit Trail)**: Giúp chủ phòng gym đối soát cuối ngày xem thu ngân nào thu tiền của hóa đơn nào, chống thất thoát tiền mặt."*
+
+#### ⭐ BẢNG 6: `CheckInLog` (Nhật ký Ra / Vào Phòng tập)
+* **Ý nghĩa:** Lưu vết an ninh toàn bộ các lượt quét mã vào cổng.
+* **Khóa:** `PK`: `CheckInId` (`VARCHAR(10)`); `FK`: `SubscriptionId`, `UserName`, `VerifiedByAdminId`.
+* **Thuộc tính đắt giá:** `Status` (`ALLOWED` hoặc `DENIED`); `DenialReason` (`NVARCHAR(100)` lưu lý do từ chối: Hết hạn, Đang bảo lưu...).
+* **Quy trình dữ liệu:** Dạng dữ liệu **Append-Only** (chỉ có `INSERT` liên tục theo thời gian thực), không bao giờ có thao tác `UPDATE` hay `DELETE`.
+* **Câu hỏi xoáy:** *"Check-in bị từ chối (DENIED) sao vẫn INSERT vào CSDL làm gì?"*
+  * $\rightarrow$ **Đáp án:** *"Dạ để **phát hiện thẻ lậu và gian lận an ninh**. Nếu một mã bị quét từ chối 5 lần liên tiếp trong vài phút, bảo vệ và lễ tân sẽ phát hiện có người dùng thẻ giả để xử lý ngay tại chỗ."*
+
+#### ⭐ BẢNG 7: `PTAvailability` (Lịch Rảnh của Huấn luyện viên)
+* **Ý nghĩa:** Đăng ký khung giờ làm việc rảnh của PT để học viên đăng ký học 1-1.
+* **Khóa:** `PK`: `AvailabilityId` (`VARCHAR(10)`); `FK`: `PtID` $\rightarrow$ `[User]`.
+* **Thuộc tính đắt giá:** `AvailableDate` (`DATE`), `StartTime` (`TIME`), `EndTime` (`TIME`), `is_Booked` (`TINYINT`: 0 = Trống, 1 = Đã có người đặt).
+* **Quy trình dữ liệu:** PT mở lịch rảnh đầu tuần $\rightarrow$ `INSERT` với `is_Booked = 0`. Khi học viên đặt lịch $\rightarrow$ `UPDATE is_Booked = 1`. Nếu học viên hủy lịch $\rightarrow$ `UPDATE is_Booked = 0`.
+* **Câu hỏi xoáy:** *"Làm sao chống việc PT mở 2 ca rảnh trùng giờ nhau?"*
+  * $\rightarrow$ **Đáp án:** *"Dạ ở tầng Business Logic (`PtService`), hệ thống có thuật toán **Collision Detection**: Trước khi INSERT, hệ thống kiểm tra câu truy vấn xem PT đó đã có ca nào cùng ngày mà giao thoa khung giờ `(StartTime < NewEnd && EndTime > NewStart)` hay chưa, nếu có sẽ chặn ngay lập tức."*
+
+#### ⭐ BẢNG 8: `PTTrainingSession` (Ca Dạy 1-1 Thực tế)
+* **Ý nghĩa:** Đại diện cho một buổi tập cụ thể giữa 1 Hội viên và 1 PT.
+* **Khóa:** `PK`: `PTSessionId` (`VARCHAR(10)`); `FK`: `MemberID` $\rightarrow$ `[User]`, `PtID` $\rightarrow$ `[User]`, `AvailabilityId` $\rightarrow$ `PTAvailability`.
+* **Thuộc tính đắt giá:** `Status` (`SCHEDULED` $\rightarrow$ `COMPLETED` $\rightarrow$ `CANCELLED`); `WorkoutNotes` (Giáo án buổi tập); `RatingStars` (1-5 sao) & `ReviewComment` (Hội viên đánh giá).
+* **Quy trình dữ liệu:** Hội viên đặt ca $\rightarrow$ `INSERT` trạng thái `SCHEDULED`. Tập xong, PT nhập bài tập và bấm hoàn tất $\rightarrow$ `UPDATE Status = 'COMPLETED'`, trừ 1 buổi tập PT. Hội viên mở app chấm sao $\rightarrow$ `UPDATE RatingStars`.
+* **Câu hỏi xoáy:** *"Tại sao bảng này liên kết với cả MemberID và PtID?"*
+  * $\rightarrow$ **Đáp án:** *"Dạ vì đây là bản chất của **Mối quan hệ Nhiều - Nhiều (N - N)** giữa Hội viên và PT: Một PT dạy nhiều học viên, và một học viên có thể học với nhiều PT. Bảng này đóng vai trò là Junction Table (Bảng cầu nối)."*
+
+#### ⭐ BẢNG 9: `MemberBodyMetric` (Chỉ số Thể hình InBody)
+* **Ý nghĩa:** Lưu lại kết quả đo lường thể chất định kỳ: Cân nặng, Chiều cao, Tỷ lệ mỡ, Cơ xương, BMI.
+* **Khóa:** `PK`: `BodyMetricId` (`VARCHAR(10)`); `FK`: `UserName` $\rightarrow$ `[User]`, `PTSessionId` $\rightarrow$ `PTTrainingSession`, `RecordedByPtId` $\rightarrow$ `[User]`.
+* **Quy trình dữ liệu:** Sau buổi tập, PT đo máy InBody cho học viên $\rightarrow$ Nhập số liệu $\rightarrow$ `INSERT` bản ghi mới kèm `measured_at = GETDATE()`. Trên giao diện, câu truy vấn `ORDER BY measured_at ASC` dùng để vẽ biểu đồ tiến độ.
+* **Câu hỏi xoáy:** *"Sao không lưu cân nặng, chiều cao vào bảng `[User]`?"*
+  * $\rightarrow$ **Đáp án:** *"Dạ vì thể số thể chất là **dữ liệu chuỗi thời gian (Time-series data)**. Nếu lưu ở `[User]` thì chỉ biết được giá trị hiện tại, không thể vẽ biểu đồ theo dõi sự thay đổi tăng cơ/giảm mỡ qua từng tháng của khách hàng."*
+
+#### ⭐ BẢNG 10: `Notification` (Thông báo Ứng dụng)
+* **Ý nghĩa:** Trung tâm thông báo tự động (Nhắc lịch tập trước 2 tiếng, biên lai thanh toán, cảnh báo gói tập sắp hết hạn).
+* **Khóa:** `PK`: `NotificationId` (`VARCHAR(10)`); `FK`: `UserName` $\rightarrow$ `[User]`.
+* **Chỉ mục đắt giá:** `IX_Notification_UserName_IsRead` trên cặp `(UserName, IsRead)`.
+* **Quy trình dữ liệu:** Sự kiện nghiệp vụ phát sinh $\rightarrow$ Backend `INSERT` bản ghi với `IsRead = 0`. Người dùng bấm vào quả chuông $\rightarrow$ `UPDATE IsRead = 1`.
+* **Câu hỏi xoáy:** *"Tại sao phải tạo Index `IX_Notification_UserName_IsRead`?"*
+  * $\rightarrow$ **Đáp án:** *"Dạ để tối ưu hiệu năng: Mỗi khi người dùng mở app, hệ thống phải liên tục đếm số thông báo chưa đọc (`IsRead = 0`). Chỉ mục này giúp câu lệnh đếm quét trực tiếp trên cây B-Tree cực nhanh mà không cần quét toàn bộ bảng (Table Scan)."*
+
+---
+
+# PHẦN 3: QUY TRÌNH NGHIỆP VỤ LỚN & LUỒNG GIAO DIỆN (WIRE-SCREEN)
+
+Thầy dặn: *"Cho thầy 1 quy trình nghiệp vụ LỚN phối hợp nhiều người dùng chứ không phải use case bấm nút... luồng màn hình wire-screen di chuyển"*.
+
+### 3.1. Đặc tả Quy trình Nghiệp vụ Lớn (End-to-End Business Process)
+**Tên quy trình:** *Quy trình Vòng đời Khách hàng & Dịch vụ Huấn luyện Cá nhân (PT)*  
+**Các tác nhân phối hợp:** Lễ tân (Admin quầy Desktop), Hội viên (Web Portal), Huấn luyện viên PT (Web Portal).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Admin as 1. Lễ tân (WinUI 3 Desktop)
+    actor Member as 2. Hội viên (Blazor Web)
+    actor PT as 3. Huấn luyện viên (Blazor Web)
+    participant Core as Backend API & CSDL
+
+    Note over Admin,Core: GIAI ĐOẠN 1: TIẾP NHẬN & THANH TOÁN TẠI QUẦY
+    Admin->>Core: 1. Tạo hồ sơ [User] & Lập hợp đồng [MemberSubscription: PENDING]
+    Admin->>Core: 2. Thu tiền tại POS (Tiền mặt / VietQR) [Invoice: PAID]
+    Core-->>Member: 3. Tự động kích hoạt [Subscription: ACTIVE] & Cấp mã QR
+
+    Note over Member,PT: GIAI ĐOẠN 2: PHỐI HỢP ĐẶT LỊCH & THỰC HIỆN CA TẬP
+    PT->>Core: 4. Đăng ký khung giờ làm việc rảnh tuần [PTAvailability: is_Booked=0]
+    Member->>Core: 5. Chọn lịch rảnh & Đặt ca [PTTrainingSession: SCHEDULED]
+    PT->>Core: 6. Dạy xong, nhập chỉ số InBody [MemberBodyMetric] & Bấm hoàn tất ca
+    Core-->>Core: 7. Tự động trừ 1 buổi tập PT [RemainingPtSessions - 1]
+    Member->>Core: 8. Chấm sao đánh giá chất lượng (1 - 5 sao)
+
+    Note over Admin,Member: GIAI ĐOẠN 3: ĐIỂM DANH CHECK-IN THƯỜNG NHẬT
+    Member->>Admin: 9. Đưa mã QR trên điện thoại trước camera quầy lễ tân
+    Admin->>Core: 10. Quét camera giải mã Token QR
+    Core->>Core: 11. Xác thực hợp lệ: Trừ 1 buổi [RemainingCheckInSessions - 1] & Ghi log [CheckInLog: ALLOWED]
+    Core-->>Admin: 12. Màn hình lễ tân bật đèn xanh: "Chào mừng vào phòng tập"
+```
+
+### 3.2. Phân tích Luồng Giao diện (Wire-screen Flow)
+Thầy dặn không chụp ảnh tĩnh vô nghĩa, bạn phân tích **Chu trình luân chuyển màn hình (Screen Workflow)**:
+1. **Nguyên tắc thiết kế cốt lõi:**
+   * **Nguyên tắc 3 Cú Click (3-Click Rule):** Lễ tân từ Dashboard không mất quá 3 thao tác để hoàn tất một ca Check-in hoặc lập hóa đơn POS.
+   * **Phản hồi thị giác tức thì (Visual Feedback):** Check-in thành công hiện nền Xanh lá; vi phạm (hết hạn/bảo lưu) hiện nền Đỏ kèm nguyên nhân to bản để lễ tân xử lý ngay.
+   * **Chế độ Kiosk tự động (Hands-free Mode):** Trang `CheckInCounterPage` chạy liên tục, tự động nhận diện khung hình camera QR mà không bắt nhân viên phải bấm chuột mỗi lượt.
+2. **Luồng di chuyển màn hình thực tế (Desktop Quầy):**
+   $$\text{Dashboard} \longrightarrow \text{Danh sách Hội viên} \longrightarrow \text{Form Đăng ký Gói} \longrightarrow \text{Màn hình POS Thu tiền} \longrightarrow \text{Hộp thoại In Hóa đơn K80}$$
+
+---
+
+# PHẦN 4: PHƯƠNG PHÁP LẬP TRÌNH & KIẾN TRÚC HỆ THỐNG
+
+Thầy dặn: *"Tổng quan kiến trúc, C4 Container, bao nhiêu module, quy tắc viết code, giao tiếp module, debug Web API, bảo mật chống hack data như BKHN, lập trình CSDL ORM"*.
+
+### 4.1. Sơ đồ Kiến trúc C4 Container (Level 2)
+```mermaid
+flowchart TB
+    subgraph Clients ["Tầng Hiển Thị (Presentation Layer)"]
+        Desktop["<b>Desktop Client</b><br>[WinUI 3 / C# .NET 8]<br>Lễ tân: Quản lý hội viên, POS, Quét Webcam QR"]
+        Web["<b>Web Portal</b><br>[Blazor Server / C# .NET 8]<br>Hội viên & PT: Thẻ QR, Đặt lịch, Đo InBody"]
+    end
+
+    subgraph Backend ["Tầng Máy Chủ (Core Backend API)"]
+        ApiGateway["<b>RESTful Web API</b><br>[ASP.NET Core Web API 8.0]<br>Routing, JWT Authentication, Swagger"]
+        CoreLib["<b>GymManagement.Server.Core</b><br>[Business Logic Layer]<br>Domain Entities, Service Interfaces, DTOs, Enums"]
+        DataLib["<b>GymManagement.Server.Data</b><br>[Data Access Layer]<br>EF Core 8, DbContext, Repositories, Unit of Work"]
+    end
+
+    subgraph Storage ["Tầng Lưu Trữ & Ngoại Vi"]
+        Database[("<b>SQL Server 2022</b><br>[Docker Container]<br>10 Bảng DDL quan hệ chuẩn hóa")]
+        VietQR["<b>VietQR NAPAS 247</b><br>[External Gateway]"]
+    end
+
+    Desktop -->|"HTTPS / JSON"| ApiGateway
+    Web -->|"HTTPS / JSON"| ApiGateway
+    ApiGateway --> CoreLib
+    CoreLib --> DataLib
+    DataLib -->|"TCP / Port 1433"| Database
+    DataLib -->|"REST API"| VietQR
+```
+
+### 4.2. Quy tắc Lập trình Module (Clean Architecture & SOLID)
+* **Tại Client Desktop (WinUI 3):**
+  * Tuân thủ chuẩn **MVVM (Model - View - ViewModel)** qua thư viện `CommunityToolkit.Mvvm`.
+  * Tách biệt hoàn toàn XAML và Logic. Các màn hình phức tạp được chia nhỏ thành các **User Control** (VD: `ReceiptPreviewDialog`, `MemberCardControl`), tuyệt đối không viết code xử lý nghiệp vụ trong file `.xaml.cs`.
+* **Tại Tầng Nghiệp Vụ (Core Services):**
+  * Áp dụng nguyên tắc **Single Responsibility (S trong SOLID)**: Tách riêng 7 service chuyên biệt: `AuthService`, `MemberService`, `CheckInService`, `PtService`, `BillingService`, `ReportService`, `SystemSettingService`.
+  * Áp dụng **Dependency Inversion (D trong SOLID)**: Các Controller của API không gọi trực tiếp class thực thi mà phụ thuộc vào Interface Contracts (`IMemberService`, `IBillingService`).
+
+### 4.3. Giao tiếp giữa các Module ("Mối nối") & Vấn đề BẢO MẬT API (Vụ hack BKHN)
+> [!IMPORTANT]
+> **Điểm thầy nhấn mạnh nhất:** *"Viết Web API có debug không? Dữ liệu có bảo mật không? Vụ BKHN sinh viên hack lộ data giảng viên vì không kiểm soát API!"*
+
+Bạn tự tin trả lời 3 luận điểm kỹ sư:
+1. **Công cụ Debug API thực tế:**
+   * Sử dụng **Swagger UI** (`/swagger`) và **Postman** để kiểm tra trực quan Schema Request/Response.
+   * Viết **Integration Tests tự động** bằng `WebApplicationFactory<Program>` trong project `GymManagement.Server.ApiTests`. Khi chạy `dotnet test`, hệ thống tự dựng WebServer ảo để test HTTP Status Code (`200 OK`, `400 Bad Request`, `401 Unauthorized`).
+2. **Nguyên nhân vụ hack lộ dữ liệu BKHN:**
+   * Do API trả về nguyên xi Entity CSDL (Over-posting / Data Leakage), để lộ các trường nhạy cảm bên trong.
+   * Do lỗ hổng **IDOR (Insecure Direct Object References)**: Người dùng sửa `id` trên đường dẫn URL để xem lén hồ sơ của người khác do hệ thống không kiểm tra quyền sở hữu tài nguyên.
+3. **Cách hệ thống Gym Management phòng vệ 100%:**
+   * **Không bao giờ trả Entity thô ra ngoài:** Mọi API đều giao tiếp qua **DTO (Data Transfer Object)**. Các trường nhạy cảm như `PasswordHash`, `CreatedByAdminId` tuyệt đối không bao giờ xuất hiện trong DTO trả về.
+   * **Bảo mật mặc định (FallbackPolicy):** Mọi endpoint trong hệ thống mặc định đều bị chặn `[Authorize]`. Chỉ mở `[AllowAnonymous]` duy nhất tại endpoint `/login`.
+   * **Chống IDOR bằng JWT Claims:** Khi Hội viên gọi API xem thông tin cá nhân hoặc đặt lịch, Controller lấy `UserName` trực tiếp từ **Claims trong Token JWT** của người đang đăng nhập, chứ không tin tưởng tham số `userId` gửi lên từ Client. Do đó, hacker không thể đổi ID để xem lén dữ liệu của người khác.
+
+### 4.4. Lập trình Cơ sở Dữ liệu (ORM & Data Access)
+* **Công nghệ:** ORM **Entity Framework Core 8.0** trên nền **SQL Server 2022**.
+* **Cấu hình Fluent API:** Toàn bộ cấu hình 10 bảng được tách riêng thành các file kế thừa `IEntityTypeConfiguration<T>` trong `Server.Data/Configurations/`. Giúp các Entity thuần khiết (POCO), không bị bẩn bởi Data Annotations.
+* **Mô hình Generic Repository & Unit of Work:**
+  * `GenericRepository<T>`: Đóng gói các hàm CRUD chuẩn, tái sử dụng code.
+  * `UnitOfWork`: Quản lý **Transaction ACID**. Khi hội viên thanh toán: vừa tạo `Invoice`, vừa kích hoạt `MemberSubscription`, vừa ghi log thông báo. `UnitOfWork.SaveChangesAsync()` đảm bảo tất cả cùng thành công hoặc tự động Rollback nếu có lỗi xảy ra.
+* **Chống SQL Injection 100%:** Toàn bộ truy vấn thông qua EF Core LINQ đều được biên dịch thành Parameterized Queries (`@p0`, `@p1`), triệt tiêu hoàn toàn nguy cơ chèn mã độc SQL.
+
+---
+
+# PHẦN 5: TRIỂN KHAI, KIỂM THỬ & VẬN HÀNH NHÓM (DEVOPS & QA)
+
+Thầy dặn: *"GitHub tổ chức thế nào? Docker test môi trường gì? Làm sao biết phần mềm chất lượng? Chia việc thế nào?"*
+
+### 5.1. Tổ chức GitHub & Quy trình Làm việc nhóm
+* **Chiến lược phân nhánh Git (Branching Strategy):**
+  * Nhánh `main` là nhánh sản phẩm ổn định, được bảo vệ (Protected Branch).
+  * Mỗi tính năng tạo một nhánh riêng xuất phát từ mã User Story: `feat/us-02.1-member-registration`, `fix/us-05.2-pt-collision`.
+* **Phân chia công việc theo chiều dọc (Vertical Slices):**
+  * Nhóm không chia theo kiểu "1 người làm toàn bộ DB, 1 người làm toàn bộ UI" (dễ gây tắc nghẽn).
+  * Nhóm chia theo **Phân hệ chức năng**: Mỗi thành viên chịu trách nhiệm trọn gói từ Entity $\rightarrow$ Service $\rightarrow$ API $\rightarrow$ Giao diện của một phân hệ để tránh xung đột mã nguồn (Merge Conflict).
+* **Quy chuẩn Commit:** Tuân thủ 100% chuẩn **Conventional Commits** bằng tiếng Anh (`feat:`, `fix:`, `refactor:`, `test:`).
+
+### 5.2. Môi trường Ảo hóa Docker
+* Toàn bộ CSDL SQL Server 2022 chạy trong Docker Container với cổng `1433`.
+* Sử dụng **Docker Named Volume** (`mssql_data:/var/opt/mssql`) để bảo toàn dữ liệu vĩnh viễn khi tắt máy.
+* Cung cấp sẵn script khởi tạo 1-click `setup-docker-db.ps1`: Thành viên mới kéo code về chỉ cần chạy 1 lệnh là có ngay CSDL hoàn chỉnh kèm dữ liệu mẫu (`init_docker_db.sql`) trong 30 giây, loại bỏ hoàn toàn lỗi *"máy chạy được máy không"*.
+
+### 5.3. "Làm sao bạn biết phần mềm của bạn chất lượng / tốt?"
+Trả lời dứt khoát bằng **3 trụ cột kỹ thuật**:
+1. **Kim tự tháp Kiểm thử (Testing Pyramid) với 200+ bài test tự động:**
+   * *Unit Tests (`Server.UnitTests`):* xUnit + Moq kiểm tra cô lập toàn bộ logic tính tiền, phạt hủy ca, kiểm tra trùng lịch.
+   * *Data Tests (`Server.DataTests`):* Kiểm tra tính toàn vẹn 10 bảng, giao dịch ACID của Unit of Work trên Docker SQL Server thật.
+   * *API Tests (`Server.ApiTests`):* Dùng `WebApplicationFactory` giả lập client gọi endpoint thực tế, kiểm tra phân quyền JWT.
+2. **Cổng kiểm soát chất lượng tự động (CI Quality Gate trên GitHub Actions):**
+   * Mọi Pull Request đều phải vượt qua workflow `ci.yml`: Quét lộ mật khẩu bằng **Gitleaks**, kiểm tra chuẩn format code bằng `dotnet format`, và chạy pass 100% bài test thì mới cho phép merge.
+3. **Bộ tiêu chuẩn nghiệm thu DoD (Definition of Done):**
+   * Tuân thủ 10 tiêu chí trong `dev_rule.md`: 0 lỗi biên dịch, 0 cảnh báo, có bài test đi kèm, cập nhật tài liệu truy vết `dev_mapping.md`.
+
+---
+
+# PHẦN 6: KỊCH BẢN ĐỐI PHÓ KHI BỊ BẮT "NGỒI CODE 20 - 25 PHÚT"
+
+Thầy dặn: *"Nếu thấy không yên tâm, thầy sẽ cho 20 - 25 phút ngồi code/sửa một chức năng nhỏ"*.
+
+Dưới đây là 3 tình huống phổ biến nhất thầy hay yêu cầu và cách xử lý nhanh trong mã nguồn:
+
+### Tình huống 1: Thêm/Sửa ràng buộc Nghiệp vụ (Validation Rule)
+* **Đề bài ví dụ:** *"Hãy sửa code sao cho số điện thoại hội viên phải đúng 10 chữ số và bắt đầu bằng số 0, nếu sai thì quăng lỗi."*
+* **Cách làm trong 3 phút:**
+  1. Mở file `src/Server/GymManagement.Server.Core/Services/MemberService.cs`.
+  2. Tìm đến hàm `CreateMemberAsync`.
+  3. Thêm đoạn Guard Clause ở ngay đầu hàm:
+     ```csharp
+     if (string.IsNullOrWhiteSpace(dto.Phone) || !System.Text.RegularExpressions.Regex.IsMatch(dto.Phone, @"^0\d{9}$"))
+     {
+         throw new ValidationException("Số điện thoại không hợp lệ. Phải gồm 10 chữ số và bắt đầu bằng số 0.");
+     }
+     ```
+  4. Mở terminal gõ: `dotnet test tests/GymManagement.Server.UnitTests` $\rightarrow$ Xác nhận test pass.
+
+### Tình huống 2: Thêm 1 trường dữ liệu mới (Xuyên suốt 3 tầng)
+* **Đề bài ví dụ:** *"Thêm trường `Address` (Địa chỉ) vào thông tin Hội viên."*
+* **Cách làm trong 5 phút:**
+  1. **Tầng Data/Core:** Mở `src/Server/GymManagement.Server.Core/Entities/User.cs`, thêm:
+     ```csharp
+     public string? Address { get; set; }
+     ```
+  2. Mở DTO `MemberDto.cs`, thêm `public string? Address { get; set; }`.
+  3. **Tầng Mapping/Service:** Trong `MemberService.cs`, gán `user.Address = dto.Address;`.
+  4. **Tầng UI (WinUI 3):** Mở `MembersPage.xaml`, copy 1 khối `TextBox` đổi `Header="Địa chỉ"` và bind `{Binding SelectedMember.Address, Mode=TwoWay}`.
+
+### Tình huống 3: Tùy biến câu truy vấn LINQ / Báo cáo
+* **Đề bài ví dụ:** *"Sửa API báo cáo để lọc ra Top 3 gói tập có doanh thu cao nhất."*
+* **Cách làm trong 3 phút:**
+  1. Mở file `src/Server/GymManagement.Server.Core/Services/ReportService.cs`.
+  2. Tìm đến hàm lấy báo cáo gói tập `GetPackageRevenueReportAsync`.
+  3. Thêm vào cuối câu truy vấn LINQ:
+     ```csharp
+     var top3Plans = resultList
+         .OrderByDescending(p => p.TotalRevenue)
+         .Take(3)
+         .ToList();
+     return top3Plans;
+     ```
+
+---
+
+# PHẦN 7: BẢNG HỎI - ĐÁP PHẢN XẠ NHANH (FAQ VẤN ĐÁP)
+
+| Thầy cô hỏi | Câu trả lời ăn điểm ngay lập tức |
+| :--- | :--- |
+| **"Tại sao dùng WinUI 3 thay vì WPF thuần?"** | *"Dạ WinUI 3 thuộc Windows App SDK mới nhất của Microsoft, hỗ trợ giao diện Fluent Design hiện đại, đồ họa tăng tốc phần cứng mượt mà, và tương thích hoàn hảo với .NET 8 dài hạn hơn WPF cũ ạ."* |
+| **"Bảng CSDL của em có đạt chuẩn 3NF không?"** | *"Dạ đạt chuẩn 3NF 100%: Mọi thuộc tính đều là đơn trị (1NF), phụ thuộc hàm đầy đủ vào khóa chính (2NF), và không có bất kỳ phụ thuộc hàm bắc cầu nào giữa các cột không khóa (3NF) ạ."* |
+| **"Tại sao dùng kiểu DECIMAL cho tiền mà không dùng FLOAT?"** | *"Dạ kiểu FLOAT/DOUBLE lưu trữ dưới dạng dấu phẩy động nhị phân xấp xỉ, sẽ gây sai số làm tròn trong tính toán tài chính. Kiểu DECIMAL lưu trữ chính xác tuyệt đối từng con số theo chuẩn kế toán ạ."* |
+| **"Hội viên chụp màn hình mã QR gửi cho bạn vào tập chui thì sao?"** | *"Dạ mã QR của hội viên trên Web Portal được sinh ra từ Token động kèm Timestamp và mã hóa HMAC, tự động làm mới sau mỗi 60 giây. Mã chụp màn hình sau 60s sẽ bị camera quầy từ chối vì hết hạn ạ."* |
+| **"Nếu xóa 1 Hội viên thì hóa đơn cũ có bị xóa mất không?"** | *"Dạ KHÔNG. Hệ thống áp dụng Xóa mềm (Soft Delete): chỉ đổi `Status = 'INACTIVE'`, giữ nguyên khóa ngoại để bảo toàn trọn vẹn dữ liệu kế toán và nhật ký kiểm toán ạ."* |
+
+---
+*Tài liệu này được biên soạn độc quyền cho đồ án Gym Management System. Hãy lưu trữ và đọc kỹ trước khi bước vào phòng vấn đáp!*
