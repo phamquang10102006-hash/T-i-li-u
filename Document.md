@@ -76,96 +76,199 @@ erDiagram
 
 ### 2.2. Phân tích Chi tiết Từng Bảng (10/10 Bảng)
 
+---
+
 #### ⭐ BẢNG 1: `Role` (Phân quyền Vai trò)
-* **Ý nghĩa:** Định nghĩa 4 nhóm quyền hạn truy cập: `SUPERADMIN`, `ADMIN` (Lễ tân/Thu ngân), `PT` (Huấn luyện viên), `MEMBER` (Hội viên).
-* **Khóa:** `PK`: `RoleID` (`VARCHAR(10)`).
-* **Quy trình dữ liệu:** Bảng danh mục tĩnh, nạp sẵn qua Seeding (`init_docker_db.sql`). Chỉ đọc (`SELECT`) khi gán vai trò nhân sự hoặc nạp Claims khi đăng nhập.
+* **Ý nghĩa & Khóa:** 
+  * Định nghĩa 4 nhóm quyền hạn truy cập: `SUPERADMIN`, `ADMIN` (Lễ tân/Thu ngân), `PT` (Huấn luyện viên), `MEMBER` (Hội viên).
+  * `PK`: `RoleID` (`VARCHAR(10)`).
+* **Phục vụ chức năng nào?**
+  * **UC01 (Đăng nhập & Phân quyền truy cập):** Màn hình `LoginPage` (Desktop/Web).
+  * **UC07.1 (Tạo tài khoản & Phân quyền nhân sự):** Màn hình `StaffManagementPage` (Desktop).
+* **Phục vụ như thế nào (Cơ chế kỹ thuật)?**
+  * *Khi Đăng nhập (UC01):* Sau khi người dùng nhập đúng tài khoản, hàm `LoginAsync` chạy lệnh `INNER JOIN Role ON [User].RoleID = Role.RoleID` để lấy `RoleName`. Hệ thống nạp `RoleName` vào danh sách Claims của **JWT Token** (`ClaimTypes.Role`). Phía Client giải mã Token này để điều hướng: nếu là `ADMIN` $\rightarrow$ mở WinUI 3 Desktop; nếu là `PT`/`MEMBER` $\rightarrow$ mở Web Portal.
+  * *Khi Tạo tài khoản nhân sự (UC07.1):* Super Admin mở modal thêm nhân viên, chọn chức vụ trong ComboBox. Hệ thống đọc danh sách từ bảng `Role` để render dropdown, đồng thời kiểm tra tính hợp lệ của `RoleID` qua khóa ngoại `FK_User_Role` trước khi ghi vào CSDL.
 * **Câu hỏi xoáy:** *"Sao không dùng Enum số nguyên trong code C# mà phải tạo bảng trong CSDL?"*
   * $\rightarrow$ **Đáp án:** *"Dạ để đảm bảo tính **Toàn vẹn tham chiếu (Referential Integrity)** thông qua Foreign Key với bảng `[User]`. CSDL sẽ tự động từ chối nếu có ai cố tình INSERT một tài khoản có Role rác không hợp lệ."*
 
+---
+
 #### ⭐ BẢNG 2: `[User]` (Tài khoản & Người dùng)
-* **Ý nghĩa:** Quản lý hồ sơ định danh duy nhất của toàn bộ nhân viên và hội viên trong phòng gym.
-* **Khóa:** `PK`: `UserName` (`VARCHAR(10)`); `FK`: `RoleID` $\rightarrow$ `Role(RoleID)`.
-* **Quy trình dữ liệu:**
-  * `INSERT`: Khi Lễ tân tiếp nhận hội viên mới hoặc Super Admin tuyển dụng nhân viên.
-  * `UPDATE`: Đổi mật khẩu (`PasswordHash`), cập nhật SĐT/Email, hoặc đổi `Status = 'BLOCKED'` khi khóa tài khoản.
-* **Thuộc tính đắt giá:** `PasswordHash` (`VARCHAR(255)`) lưu mã băm BCrypt; `FullName` (`NVARCHAR(50)`) hỗ trợ tiếng Việt có dấu.
+* **Ý nghĩa & Khóa:**
+  * Quản lý hồ sơ định danh duy nhất của toàn bộ nhân viên và hội viên trong phòng gym.
+  * `PK`: `UserName` (`VARCHAR(10)`); `FK`: `RoleID` $\rightarrow$ `Role(RoleID)`.
+  * Thuộc tính đắt giá: `PasswordHash` (`VARCHAR(255)` lưu mã băm BCrypt); `FullName` (`NVARCHAR(50)` hỗ trợ tiếng Việt có dấu); `Status` (`ACTIVE`, `BLOCKED`).
+* **Phục vụ chức năng nào?**
+  * **UC01:** Đăng nhập và xác thực danh tính.
+  * **UC02.1 & UC02.2:** Tiếp nhận đăng ký hội viên mới và cập nhật hồ sơ khách hàng.
+  * **UC04.1 & UC04.4:** Quản lý hồ sơ chuyên môn PT và phân công PT phụ trách.
+  * **UC07.1 & UC07.3:** Quản trị tài khoản nhân viên và khóa/mở khóa tài khoản.
+* **Phục vụ như thế nào (Cơ chế kỹ thuật)?**
+  * *Xác thực đăng nhập (UC01):* Hàm `LoginAsync` truy vấn `SELECT * FROM [User] WHERE UserName = @input AND Status = 'ACTIVE'`. Sau đó gọi `BCrypt.Verify(inputPassword, user.PasswordHash)`. Nếu sai mật khẩu hoặc tài khoản có `Status == 'BLOCKED'`, hệ thống từ chối cấp Token và báo lỗi ra màn hình.
+  * *Tiếp nhận hội viên (UC02.1) & Nhân sự (UC07.1):* Tiếp nhận DTO từ form giao diện, kiểm tra trùng SĐT/Email, băm mật khẩu qua `BCrypt.HashPassword(defaultPass)`, thực thi `INSERT INTO [User]` với `Status = 'ACTIVE'`, `created_at = GETDATE()`.
+  * *Khóa tài khoản (UC07.3):* Khi nhân viên nghỉ việc hoặc hội viên vi phạm nội quy, Admin bấm khóa $\rightarrow$ Hệ thống chạy lệnh `UPDATE [User] SET Status = 'BLOCKED' WHERE UserName = @targetUser`. Người dùng này sẽ bị thu hồi quyền đăng nhập ngay lập tức.
 * **Câu hỏi xoáy:** *"Tại sao em không tách làm 3 bảng: `Admin`, `PT`, `Member`?"*
   * $\rightarrow$ **Đáp án:** *"Dạ để **tối ưu hóa luồng xác thực đăng nhập duy nhất (Single Authentication Pipeline)**. API chỉ cần truy vấn đúng 1 bảng duy nhất khi người dùng đăng nhập, tránh lặp lại các cột chung (Họ tên, SĐT, PasswordHash), và giúp việc luân chuyển vai trò nhân sự cực kỳ linh hoạt mà không phải di chuyển dữ liệu giữa các bảng."*
 
+---
+
 #### ⭐ BẢNG 3: `PackagePlan` (Danh mục Gói tập)
-* **Ý nghĩa:** Bảng giá và chính sách quyền lợi của phòng gym (như bảng thực đơn dịch vụ).
-* **Khóa:** `PK`: `PlanId` (`VARCHAR(10)`).
-* **Thuộc tính đắt giá:** `DurationDays` (Số ngày hiệu lực); `Price` (`DECIMAL(19, 0)` chống sai số dấu phẩy động); `is_PtIncluded` (`TINYINT` cờ có kèm PT hay không); `TotalPtSessions` (Số buổi PT kèm).
-* **Quy trình dữ liệu:** Admin thêm/sửa gói tập. Khi ngừng kinh doanh thì đổi `is_Active = 0` (Xóa mềm - Soft Delete) chứ không xóa cứng (`DELETE`).
+* **Ý nghĩa & Khóa:**
+  * Bảng giá và chính sách quyền lợi của phòng gym (như bảng thực đơn dịch vụ).
+  * `PK`: `PlanId` (`VARCHAR(10)`).
+  * Thuộc tính đắt giá: `DurationDays` (Số ngày hiệu lực); `Price` (`DECIMAL(19, 0)`); `is_PtIncluded` (Cờ có PT kèm không); `TotalPtSessions` (Số buổi PT tối đa); `is_Active` (Cờ kinh doanh).
+* **Phục vụ chức năng nào?**
+  * **UC07.2 (Quản lý danh mục gói tập):** Thêm mới, chỉnh sửa giá, ngừng kinh doanh gói tập.
+  * **UC02.1 & UC02.3 (Bán gói & Gia hạn gói):** Lấy thông tin quyền lợi gói để đăng ký cho khách.
+  * **UC05.1 (Thu ngân POS):** Cung cấp đơn giá để tự động tính tiền trên hóa đơn.
+* **Phục vụ như thế nào (Cơ chế kỹ thuật)?**
+  * *Hiển thị bảng giá (Web/Desktop):* Giao diện gọi API `GetActivePlansAsync`, hệ thống chạy `SELECT * FROM PackagePlan WHERE is_Active = 1` để hiển thị menu các gói tập còn đang mở bán cho khách lựa chọn.
+  * *Tự động tính quyền lợi hợp đồng (UC02.1 & UC05.1):* Khi lễ tân chọn 1 gói (`PlanId`), hệ thống đọc các thuộc tính của gói đó:
+    * Lấy `Price` nạp vào `TotalAmount` của hóa đơn `Invoice`.
+    * Lấy `DurationDays` để tự động cộng ngày: `EndDate = StartDate.AddDays(plan.DurationDays)`.
+    * Lấy `MaxCheckInSessions` và `TotalPtSessions` để nạp số buổi tập ban đầu vào bảng `MemberSubscription`.
+  * *Ngừng kinh doanh gói (UC07.2):* Khi bỏ 1 gói tập, hệ thống chạy `UPDATE PackagePlan SET is_Active = 0 WHERE PlanId = @id` (Xóa mềm), giúp các hợp đồng cũ đã ký trong lịch sử không bị lỗi ràng buộc.
 * **Câu hỏi xoáy:** *"Tại sao bảng này không lưu ngày bắt đầu và kết thúc gói tập của khách?"*
   * $\rightarrow$ **Đáp án:** *"Dạ vì đây là **bảng danh mục dùng chung**. Ngày bắt đầu và kết thúc cụ thể của từng khách hàng phải lưu ở bảng hợp đồng `MemberSubscription`."*
 
+---
+
 #### ⭐ BẢNG 4: `MemberSubscription` (Hợp đồng Gói tập - Trái tim hệ thống)
-* **Ý nghĩa:** Quản lý hợp đồng dịch vụ cụ thể của từng hội viên sau khi mua gói.
-* **Khóa:** `PK`: `SubscriptionId` (`VARCHAR(10)`); `FK`: `UserName` $\rightarrow$ `[User]`, `PlanId` $\rightarrow$ `PackagePlan`, `AssignedPtId` $\rightarrow$ `[User]` (PT phụ trách).
-* **Thuộc tính đắt giá:**
-  * `QrCode` (`VARCHAR(255)`): Mã thẻ tập số (Có `UNIQUE NONCLUSTERED INDEX` chống trùng lặp).
-  * `RemainingCheckInSessions` & `RemainingPtSessions`: Số buổi tự tập và buổi PT còn lại.
-  * `FreezeStartDate` & `FreezeEndDate`: Hỗ trợ nghiệp vụ **Bảo lưu gói tập**.
-  * `Status`: `PENDING` $\rightarrow$ `ACTIVE` $\rightarrow$ `FROZEN` $\rightarrow$ `EXPIRED` / `CANCELLED`.
-* **Quy trình dữ liệu:**
-  1. Khách mua gói $\rightarrow$ `INSERT` trạng thái `PENDING`.
-  2. Thu tiền xong $\rightarrow$ `UPDATE Status = 'ACTIVE'`, tính `StartDate = Hôm nay`, `EndDate = Hôm nay + DurationDays`, cấp mã `QrCode`.
-  3. Mỗi lần khách quét mã vào cổng $\rightarrow$ `UPDATE RemainingCheckInSessions = RemainingCheckInSessions - 1`.
-  4. Khách xin bảo lưu $\rightarrow$ `UPDATE Status = 'FROZEN'`.
+* **Ý nghĩa & Khóa:**
+  * Quản lý hợp đồng dịch vụ cụ thể của từng hội viên sau khi mua gói.
+  * `PK`: `SubscriptionId` (`VARCHAR(10)`); `FK`: `UserName` $\rightarrow$ `[User]`, `PlanId` $\rightarrow$ `PackagePlan`, `AssignedPtId` $\rightarrow$ `[User]` (PT phụ trách).
+  * Thuộc tính đắt giá: `QrCode` (`UNIQUE INDEX`); `RemainingCheckInSessions` & `RemainingPtSessions`; `FreezeStartDate` & `FreezeEndDate`; `Status` (`PENDING`, `ACTIVE`, `FROZEN`, `EXPIRED`, `CANCELLED`).
+* **Phục vụ chức năng nào?**
+  * **UC02 (Quản lý Hội viên & Gói tập):** Đăng ký mới, gia hạn, nâng cấp, bảo lưu, hủy gói.
+  * **UC03 (Điểm danh Check-in quầy):** Xác thực điều kiện vào cửa trong thời gian thực.
+  * **UC09 (Cổng Hội viên):** Tra cứu hạn dùng, số buổi còn lại và xuất trình mã QR thẻ tập số.
+  * **UC10.1 (Đặt lịch PT):** Kiểm tra điều kiện số buổi PT còn lại trước khi cho phép học viên đặt lịch.
+* **Phục vụ như thế nào (Cơ chế kỹ thuật)?**
+  * *Kiểm tra điều kiện vào cửa (UC03):* Khi máy quét đọc được `QrCode` hoặc lễ tân nhập SĐT, Backend truy vấn `MemberSubscription` và kiểm định nghiêm ngặt 4 điều kiện:
+    1. `Status == 'ACTIVE'` (Nếu `FROZEN`, `EXPIRED`, `CANCELLED` $\rightarrow$ Từ chối).
+    2. Ngày hiện tại nằm trong hạn: `StartDate <= Today && Today <= EndDate`.
+    3. Còn lượt tập: `RemainingCheckInSessions > 0`.
+    4. Không trong thời gian bảo lưu: `Today < FreezeStartDate || Today > FreezeEndDate`.
+    * Nếu hợp lệ: Chạy lệnh `UPDATE MemberSubscription SET RemainingCheckInSessions = RemainingCheckInSessions - 1` và phản hồi cho phép vào cửa.
+  * *Kích hoạt gói tập (UC02 & UC05):* Khi hóa đơn `Invoice` chuyển sang `PAID`, hệ thống `UPDATE MemberSubscription SET Status = 'ACTIVE', QrCode = @generatedQr, StartDate = TODAY, EndDate = TODAY + DurationDays`.
+  * *Bảo lưu gói tập (UC02.4):* Khi khách xin bảo lưu, Admin nhập ngày bắt đầu và kết thúc bảo lưu $\rightarrow$ Hệ thống cập nhật `Status = 'FROZEN'`, lưu `FreezeStartDate` và `FreezeEndDate`. Khi mở lại, hệ thống lấy số ngày đã bảo lưu cộng dồn thêm vào `EndDate` để đảm bảo quyền lợi cho khách.
 * **Câu hỏi xoáy:** *"Làm sao hệ thống biết khi nào một gói tập hết hạn?"*
   * $\rightarrow$ **Đáp án:** *"Dạ có 2 điều kiện kiểm tra đồng thời: Khi `RemainingCheckInSessions <= 0` HOẶC ngày hiện tại `GETDATE() > EndDate`. Khi đó Backend Service sẽ tự chuyển `Status = 'EXPIRED'`."*
 
+---
+
 #### ⭐ BẢNG 5: `Invoice` (Hóa đơn Thanh toán POS & VietQR)
-* **Ý nghĩa:** Chứng từ kế toán xác nhận dòng tiền thu - chi của phòng gym.
-* **Khóa:** `PK`: `InvoiceId` (`VARCHAR(10)`); `UQ`: `InvoiceCode` (Mã in trên phiếu thu như `INV-2026-001`); `FK`: `SubscriptionId`, `UserName`, `CreatedByAdminId` (Thu ngân lập phiếu).
-* **Thuộc tính đắt giá:** `TotalAmount` & `RefundAmount` (`DECIMAL(19, 0)`); `PaymentMethod` (`CASH`, `VIETQR_NAPAS`, `POS_CARD`); `Status` (`PENDING`, `PAID`, `REFUNDED`).
-* **Quy trình dữ liệu:**
-  1. Thu ngân bấm lập hóa đơn $\rightarrow$ `INSERT` với trạng thái `PENDING`.
-  2. Khách trả tiền mặt hoặc quét VietQR thành công $\rightarrow$ `UPDATE Status = 'PAID'`, `paid_at = GETDATE()`.
-  3. Khách hủy hợp đồng hoàn tiền $\rightarrow$ `UPDATE Status = 'REFUNDED'`, ghi nhận số tiền vào `RefundAmount` và lý do vào `RefundReason`. **Tuyệt đối không xóa dòng hóa đơn này.**
+* **Ý nghĩa & Khóa:**
+  * Chứng từ kế toán xác nhận dòng tiền thu - chi của phòng gym.
+  * `PK`: `InvoiceId` (`VARCHAR(10)`); `UQ`: `InvoiceCode` (Mã phiếu in như `INV-2026-001`); `FK`: `SubscriptionId`, `UserName`, `CreatedByAdminId`.
+  * Thuộc tính đắt giá: `TotalAmount` & `RefundAmount` (`DECIMAL(19, 0)`); `PaymentMethod` (`CASH`, `VIETQR_NAPAS`, `POS_CARD`); `Status` (`PENDING`, `PAID`, `REFUNDED`).
+* **Phục vụ chức năng nào?**
+  * **UC05.1 (Lập hóa đơn & Thu tiền POS):** Thu tiền mặt, quét mã VietQR động, quẹt thẻ POS.
+  * **UC05.2 (In lại biên lai):** Xem trước và in biên lai nhiệt K80 cho khách hàng.
+  * **UC05.3 (Xử lý hoàn tiền):** Hủy gói tập và hoàn lại tiền theo quy định tài chính.
+  * **UC06 (Báo cáo doanh thu BI):** Nguồn dữ liệu để tổng kết doanh thu định kỳ.
+* **Phục vụ như thế nào (Cơ chế kỹ thuật)?**
+  * *Lập hóa đơn & Tạo mã thanh toán (UC05.1):* Khi lễ tân bấm thanh toán gói tập, hệ thống chạy lệnh `INSERT INTO Invoice` với `Status = 'PENDING'`, sinh mã `InvoiceCode` độc nhất. Nếu khách chọn VietQR, hệ thống truyền `InvoiceCode` và `TotalAmount` sang `IVietQrAdapter` để render mã QR chuẩn NAPAS lên màn hình.
+  * *Xác nhận thanh toán:* Khi khách chuyển khoản hoặc trả tiền mặt, thu ngân bấm xác nhận $\rightarrow$ Hệ thống chạy lệnh `UPDATE Invoice SET Status = 'PAID', paid_at = GETDATE(), CreatedByAdminId = @currentStaff`.
+  * *In phiếu thu nhiệt K80 (UC05.2):* Hệ thống chạy truy vấn `SELECT` kết hợp `Invoice` $\bowtie$ `User` $\bowtie$ `PackagePlan` để lấy đầy đủ: Tên khách, Tên gói, Số tiền, Tên thu ngân; sau đó gửi dữ liệu sang `ReceiptPreviewDialog` để in ra máy in nhiệt quầy.
+  * *Xử lý hoàn tiền (UC05.3):* Cập nhật `Status = 'REFUNDED'`, ghi nhận số tiền hoàn vào `RefundAmount` và lý do vào `RefundReason`. **Tuyệt đối không DELETE dòng này để bảo toàn sổ cái kiểm toán.**
+  * *Thống kê doanh thu (UC06):* Hàm `GetRevenueReportAsync` chạy truy vấn: `SELECT SUM(TotalAmount - ISNULL(RefundAmount, 0)) FROM Invoice WHERE Status = 'PAID' AND paid_at BETWEEN @from AND @to` để vẽ biểu đồ doanh số.
 * **Câu hỏi xoáy:** *"Tại sao cần lưu `CreatedByAdminId`?"*
   * $\rightarrow$ **Đáp án:** *"Dạ phục vụ **Kiểm toán nội bộ (Audit Trail)**: Giúp chủ phòng gym đối soát cuối ngày xem thu ngân nào thu tiền của hóa đơn nào, chống thất thoát tiền mặt."*
 
+---
+
 #### ⭐ BẢNG 6: `CheckInLog` (Nhật ký Ra / Vào Phòng tập)
-* **Ý nghĩa:** Lưu vết an ninh toàn bộ các lượt quét mã vào cổng.
-* **Khóa:** `PK`: `CheckInId` (`VARCHAR(10)`); `FK`: `SubscriptionId`, `UserName`, `VerifiedByAdminId`.
-* **Thuộc tính đắt giá:** `Status` (`ALLOWED` hoặc `DENIED`); `DenialReason` (`NVARCHAR(100)` lưu lý do từ chối: Hết hạn, Đang bảo lưu...).
-* **Quy trình dữ liệu:** Dạng dữ liệu **Append-Only** (chỉ có `INSERT` liên tục theo thời gian thực), không bao giờ có thao tác `UPDATE` hay `DELETE`.
+* **Ý nghĩa & Khóa:**
+  * Lưu vết an ninh toàn bộ các lượt quét mã vào cổng phòng tập.
+  * `PK`: `CheckInId` (`VARCHAR(10)`); `FK`: `SubscriptionId`, `UserName`, `VerifiedByAdminId`.
+  * Thuộc tính đắt giá: `Status` (`ALLOWED`, `DENIED`); `DenialReason` (`NVARCHAR(100)`).
+* **Phục vụ chức năng nào?**
+  * **UC03.1 & UC03.2 (Điểm danh quầy lễ tân):** Ghi nhận lượt vào cửa qua quét webcam QR hoặc tìm SĐT.
+  * **UC03.3 (Tra cứu lịch sử ra vào):** Hội viên xem lịch sử tập luyện cá nhân trên Web.
+  * **UC06 (Thống kê lưu lượng phòng tập):** Phân tích mật độ khách theo từng khung giờ trong ngày.
+* **Phục vụ như thế nào (Cơ chế kỹ thuật)?**
+  * *Ghi nhận điểm danh tức thì (UC03):* Khi có lượt quét mã tại cửa, sau khi kiểm tra logic ở `MemberSubscription`:
+    * Nếu hợp lệ: Chạy `INSERT INTO CheckInLog (CheckInId, check_in_at, Status, DenialReason, SubscriptionId, UserName, VerifiedByAdminId) VALUES (@id, GETDATE(), 'ALLOWED', NULL, @subId, @user, @admin)`.
+    * Nếu không hợp lệ: Chạy lệnh `INSERT` với `Status = 'DENIED'`, `DenialReason = N'Gói tập hết hạn'` (hoặc `N'Đang bảo lưu'`).
+  * *Tra cứu lịch sử hội viên (UC03.3):* Trên Web Portal của hội viên, hàm `GetCheckInHistoryAsync` chạy lệnh `SELECT * FROM CheckInLog WHERE UserName = @currentUser ORDER BY check_in_at DESC`.
+  * *Báo cáo giờ cao điểm (UC06):* Quản lý xem biểu đồ lưu lượng khách, hệ thống chạy: `SELECT DATEPART(HOUR, check_in_at) AS HourOfDay, COUNT(*) AS TotalCheckIn FROM CheckInLog WHERE Status = 'ALLOWED' GROUP BY DATEPART(HOUR, check_in_at)` để tìm ra khung giờ cao điểm nhất (thường là 17:00 - 20:00).
 * **Câu hỏi xoáy:** *"Check-in bị từ chối (DENIED) sao vẫn INSERT vào CSDL làm gì?"*
   * $\rightarrow$ **Đáp án:** *"Dạ để **phát hiện thẻ lậu và gian lận an ninh**. Nếu một mã bị quét từ chối 5 lần liên tiếp trong vài phút, bảo vệ và lễ tân sẽ phát hiện có người dùng thẻ giả để xử lý ngay tại chỗ."*
 
+---
+
 #### ⭐ BẢNG 7: `PTAvailability` (Lịch Rảnh của Huấn luyện viên)
-* **Ý nghĩa:** Đăng ký khung giờ làm việc rảnh của PT để học viên đăng ký học 1-1.
-* **Khóa:** `PK`: `AvailabilityId` (`VARCHAR(10)`); `FK`: `PtID` $\rightarrow$ `[User]`.
-* **Thuộc tính đắt giá:** `AvailableDate` (`DATE`), `StartTime` (`TIME`), `EndTime` (`TIME`), `is_Booked` (`TINYINT`: 0 = Trống, 1 = Đã có người đặt).
-* **Quy trình dữ liệu:** PT mở lịch rảnh đầu tuần $\rightarrow$ `INSERT` với `is_Booked = 0`. Khi học viên đặt lịch $\rightarrow$ `UPDATE is_Booked = 1`. Nếu học viên hủy lịch $\rightarrow$ `UPDATE is_Booked = 0`.
+* **Ý nghĩa & Khóa:**
+  * Đăng ký khung giờ làm việc rảnh của PT để học viên đăng ký học 1-1.
+  * `PK`: `AvailabilityId` (`VARCHAR(10)`); `FK`: `PtID` $\rightarrow$ `[User]`.
+  * Thuộc tính đắt giá: `AvailableDate` (`DATE`), `StartTime` (`TIME`), `EndTime` (`TIME`), `is_Booked` (`TINYINT`: 0 = Trống, 1 = Đã có người đặt).
+* **Phục vụ chức năng nào?**
+  * **UC08.1.1 (PT đăng ký lịch rảnh):** Huấn luyện viên mở ca làm việc tuần mới.
+  * **UC08.1.2 (Xem thời khóa biểu PT):** PT xem lịch rảnh và lịch dạy trong tuần.
+  * **UC10.1 (Hội viên tìm ca trống):** Học viên xem danh sách các ca trống của PT để đặt lịch.
+* **Phục vụ như thế nào (Cơ chế kỹ thuật)?**
+  * *PT mở ca làm việc (UC08.1.1):* PT chọn ngày và khung giờ (VD: Thứ Hai, 08:00 - 09:00). Trước khi lưu, hệ thống chạy câu kiểm tra chống trùng giờ: `SELECT COUNT(*) FROM PTAvailability WHERE PtID = @ptId AND AvailableDate = @date AND (StartTime < @newEnd AND EndTime > @newStart)`. Nếu không trùng, chạy lệnh `INSERT INTO PTAvailability` với `is_Booked = 0`.
+  * *Hiển thị ca trống cho Hội viên (UC10.1):* Khi Hội viên bấm "Đặt lịch PT", hệ thống chạy lệnh: `SELECT * FROM PTAvailability WHERE PtID = @assignedPt AND AvailableDate >= CAST(GETDATE() AS DATE) AND is_Booked = 0 ORDER BY AvailableDate, StartTime`. Chỉ những ca có `is_Booked = 0` mới hiện lên cho khách chọn.
+  * *Giữ chỗ và Nhả chỗ:* Khi hội viên bấm chọn ca và xác nhận đặt $\rightarrow$ Hệ thống chạy `UPDATE PTAvailability SET is_Booked = 1 WHERE AvailabilityId = @id`. Nếu hội viên hủy ca tập trước giờ quy định $\rightarrow$ Hệ thống chạy `UPDATE PTAvailability SET is_Booked = 0` để mở lại ca rảnh cho người khác vào đặt.
 * **Câu hỏi xoáy:** *"Làm sao chống việc PT mở 2 ca rảnh trùng giờ nhau?"*
   * $\rightarrow$ **Đáp án:** *"Dạ ở tầng Business Logic (`PtService`), hệ thống có thuật toán **Collision Detection**: Trước khi INSERT, hệ thống kiểm tra câu truy vấn xem PT đó đã có ca nào cùng ngày mà giao thoa khung giờ `(StartTime < NewEnd && EndTime > NewStart)` hay chưa, nếu có sẽ chặn ngay lập tức."*
 
+---
+
 #### ⭐ BẢNG 8: `PTTrainingSession` (Ca Dạy 1-1 Thực tế)
-* **Ý nghĩa:** Đại diện cho một buổi tập cụ thể giữa 1 Hội viên và 1 PT.
-* **Khóa:** `PK`: `PTSessionId` (`VARCHAR(10)`); `FK`: `MemberID` $\rightarrow$ `[User]`, `PtID` $\rightarrow$ `[User]`, `AvailabilityId` $\rightarrow$ `PTAvailability`.
-* **Thuộc tính đắt giá:** `Status` (`SCHEDULED` $\rightarrow$ `COMPLETED` $\rightarrow$ `CANCELLED`); `WorkoutNotes` (Giáo án buổi tập); `RatingStars` (1-5 sao) & `ReviewComment` (Hội viên đánh giá).
-* **Quy trình dữ liệu:** Hội viên đặt ca $\rightarrow$ `INSERT` trạng thái `SCHEDULED`. Tập xong, PT nhập bài tập và bấm hoàn tất $\rightarrow$ `UPDATE Status = 'COMPLETED'`, trừ 1 buổi tập PT. Hội viên mở app chấm sao $\rightarrow$ `UPDATE RatingStars`.
+* **Ý nghĩa & Khóa:**
+  * Đại diện cho một buổi tập cụ thể giữa 1 Hội viên và 1 PT.
+  * `PK`: `PTSessionId` (`VARCHAR(10)`); `FK`: `MemberID` $\rightarrow$ `[User]`, `PtID` $\rightarrow$ `[User]`, `AvailabilityId` $\rightarrow$ `PTAvailability`.
+  * Thuộc tính đắt giá: `Status` (`SCHEDULED`, `COMPLETED`, `CANCELLED`); `WorkoutNotes` (Giáo án); `RatingStars` (1-5 sao); `ReviewComment`.
+* **Phục vụ chức năng nào?**
+  * **UC10.1 & UC10.4 (Đặt lịch & Đổi/Hủy ca tập):** Hội viên chủ động điều phối ca học với PT.
+  * **UC08.2.3 (Nghiệm thu ca dạy):** PT xác nhận hoàn thành buổi dạy và lưu giáo án.
+  * **UC10.3 (Đánh giá chất lượng):** Hội viên chấm sao và phản hồi dịch vụ sau buổi tập.
+  * **UC04.5 (Admin giám sát ca tập):** Quản lý đối soát các ca tập hoàn tất để tính lương/hoa hồng cho PT.
+* **Phục vụ như thế nào (Cơ chế kỹ thuật)?**
+  * *Đặt ca tập (UC10.1):* Khi hội viên chọn ca rảnh từ `PTAvailability`, hệ thống kiểm tra `RemainingPtSessions > 0` ở hợp đồng, sau đó `INSERT INTO PTTrainingSession (PTSessionId, SessionStartTime, SessionEndTime, Status, MemberID, PtID, AvailabilityId) VALUES (@id, @start, @end, 'SCHEDULED', @memberId, @ptId, @availId)`.
+  * *Nghiệm thu hoàn tất buổi tập (UC08.2.3):* Sau khi hướng dẫn học viên tập xong, PT nhập nội dung buổi tập vào ô ghi chú và bấm "Hoàn tất ca dạy" $\rightarrow$ Hệ thống chạy: `UPDATE PTTrainingSession SET Status = 'COMPLETED', WorkoutNotes = @notes, completed_at = GETDATE() WHERE PTSessionId = @id`. Đồng thời tự động trừ 1 buổi tập PT: `UPDATE MemberSubscription SET RemainingPtSessions = RemainingPtSessions - 1 WHERE UserName = @memberId AND Status = 'ACTIVE'`.
+  * *Chấm điểm dịch vụ (UC10.3):* Hội viên nhận thông báo ca tập đã hoàn tất, mở app chấm sao $\rightarrow$ Hệ thống chạy lệnh `UPDATE PTTrainingSession SET RatingStars = @stars, ReviewComment = @comment WHERE PTSessionId = @id`.
 * **Câu hỏi xoáy:** *"Tại sao bảng này liên kết với cả MemberID và PtID?"*
   * $\rightarrow$ **Đáp án:** *"Dạ vì đây là bản chất của **Mối quan hệ Nhiều - Nhiều (N - N)** giữa Hội viên và PT: Một PT dạy nhiều học viên, và một học viên có thể học với nhiều PT. Bảng này đóng vai trò là Junction Table (Bảng cầu nối)."*
 
+---
+
 #### ⭐ BẢNG 9: `MemberBodyMetric` (Chỉ số Thể hình InBody)
-* **Ý nghĩa:** Lưu lại kết quả đo lường thể chất định kỳ: Cân nặng, Chiều cao, Tỷ lệ mỡ, Cơ xương, BMI.
-* **Khóa:** `PK`: `BodyMetricId` (`VARCHAR(10)`); `FK`: `UserName` $\rightarrow$ `[User]`, `PTSessionId` $\rightarrow$ `PTTrainingSession`, `RecordedByPtId` $\rightarrow$ `[User]`.
-* **Quy trình dữ liệu:** Sau buổi tập, PT đo máy InBody cho học viên $\rightarrow$ Nhập số liệu $\rightarrow$ `INSERT` bản ghi mới kèm `measured_at = GETDATE()`. Trên giao diện, câu truy vấn `ORDER BY measured_at ASC` dùng để vẽ biểu đồ tiến độ.
+* **Ý nghĩa & Khóa:**
+  * Lưu lại kết quả đo lường thể chất định kỳ: Cân nặng, Chiều cao, Tỷ lệ mỡ, Cơ xương, BMI.
+  * `PK`: `BodyMetricId` (`VARCHAR(10)`); `FK`: `UserName` $\rightarrow$ `[User]`, `PTSessionId` $\rightarrow$ `PTTrainingSession`, `RecordedByPtId` $\rightarrow$ `[User]`.
+* **Phục vụ chức năng nào?**
+  * **UC08.2.2 (Ghi nhận chỉ số thể chất):** Huấn luyện viên PT nhập thông số đo InBody của học viên sau các bài test.
+  * **UC09 (Theo dõi tiến độ thể hình):** Hội viên xem biểu đồ tăng cơ, giảm mỡ qua từng giai đoạn tập luyện.
+* **Phục vụ như thế nào (Cơ chế kỹ thuật)?**
+  * *Ghi nhận số đo (UC08.2.2):* Khi PT dẫn học viên đo máy InBody, PT mở ứng dụng, chọn học viên và ca tập tương ứng, nhập các chỉ số: `WeightKg`, `HeightCm`, `SkeletalMuscleMass`, `BodyFatPercentage`. 
+  * *Tự động tính toán:* Backend Service tự động tính chỉ số $BMI = \frac{\text{WeightKg}}{(\text{HeightCm}/100)^2}$, sau đó thực thi lệnh `INSERT INTO MemberBodyMetric (BodyMetricId, WeightKg, HeightCm, SkeletalMuscleMass, BodyFatPercentage, Bmi, Notes, measured_at, UserName, PTSessionId, RecordedByPtId) VALUES (...)`.
+  * *Vẽ biểu đồ tiến độ (UC09):* Khi hội viên mở tab "Tiến độ thể hình" trên Web Portal, hệ thống chạy truy vấn: `SELECT measured_at, WeightKg, BodyFatPercentage, SkeletalMuscleMass FROM MemberBodyMetric WHERE UserName = @currentUser ORDER BY measured_at ASC`. Kết quả JSON được truyền vào thư viện biểu đồ (Chart.js / Blazor Chart) để vẽ đồ thị đường thể hiện rõ sự giảm mỡ và tăng cơ qua từng tháng.
 * **Câu hỏi xoáy:** *"Sao không lưu cân nặng, chiều cao vào bảng `[User]`?"*
   * $\rightarrow$ **Đáp án:** *"Dạ vì thể số thể chất là **dữ liệu chuỗi thời gian (Time-series data)**. Nếu lưu ở `[User]` thì chỉ biết được giá trị hiện tại, không thể vẽ biểu đồ theo dõi sự thay đổi tăng cơ/giảm mỡ qua từng tháng của khách hàng."*
 
+---
+
 #### ⭐ BẢNG 10: `Notification` (Thông báo Ứng dụng)
-* **Ý nghĩa:** Trung tâm thông báo tự động (Nhắc lịch tập trước 2 tiếng, biên lai thanh toán, cảnh báo gói tập sắp hết hạn).
-* **Khóa:** `PK`: `NotificationId` (`VARCHAR(10)`); `FK`: `UserName` $\rightarrow$ `[User]`.
-* **Chỉ mục đắt giá:** `IX_Notification_UserName_IsRead` trên cặp `(UserName, IsRead)`.
-* **Quy trình dữ liệu:** Sự kiện nghiệp vụ phát sinh $\rightarrow$ Backend `INSERT` bản ghi với `IsRead = 0`. Người dùng bấm vào quả chuông $\rightarrow$ `UPDATE IsRead = 1`.
+* **Ý nghĩa & Khóa:**
+  * Trung tâm thông báo tự động (Nhắc lịch tập trước 2 tiếng, biên lai thanh toán, cảnh báo gói tập sắp hết hạn).
+  * `PK`: `NotificationId` (`VARCHAR(10)`); `FK`: `UserName` $\rightarrow$ `[User]`.
+  * Chỉ mục đắt giá: `IX_Notification_UserName_IsRead` trên cặp `(UserName, IsRead)`.
+* **Phục vụ chức năng nào?**
+  * **UC02, UC04, UC05, UC10:** Kênh thông báo đẩy (In-App Notification) cho toàn bộ 10 phân hệ nghiệp vụ.
+  * Giao diện: Icon Quả chuông (`NotificationBell.razor`) hiển thị số lượng thông báo chưa đọc trên thanh tiêu đề của Desktop và Web.
+* **Phục vụ như thế nào (Cơ chế kỹ thuật)?**
+  * *Tự động kích hoạt khi có sự kiện (Event-driven Notification):*
+    * Khi hội viên đặt lịch PT thành công $\rightarrow$ Hệ thống tự động `INSERT` 1 dòng thông báo cho PT: *"Học viên Nguyễn Văn A vừa đặt lịch ca tập sáng Thứ Hai"*.
+    * Khi gói tập của hội viên còn 3 ngày nữa hết hạn $\rightarrow$ Background worker tự động `INSERT` 1 dòng thông báo: *"Gói tập VIP của bạn sắp hết hạn vào ngày 30/11, vui lòng gia hạn"*.
+  * *Đếm số lượng thông báo chưa đọc (Real-time Counter):* Khi người dùng mở app, component quả chuông gọi API `GetUnreadCountAsync`, hệ thống chạy lệnh: `SELECT COUNT(*) FROM Notification WHERE UserName = @user AND IsRead = 0`. Nhờ có Index `IX_Notification_UserName_IsRead`, câu lệnh đếm thực thi trong thời gian $< 5\text{ms}$ mà không làm chậm giao diện.
+  * *Đánh dấu đã đọc:* Khi người dùng bấm vào một thông báo để xem chi tiết, hệ thống chạy: `UPDATE Notification SET IsRead = 1 WHERE NotificationId = @id`, số đếm trên quả chuông tự động giảm đi 1.
 * **Câu hỏi xoáy:** *"Tại sao phải tạo Index `IX_Notification_UserName_IsRead`?"*
   * $\rightarrow$ **Đáp án:** *"Dạ để tối ưu hiệu năng: Mỗi khi người dùng mở app, hệ thống phải liên tục đếm số thông báo chưa đọc (`IsRead = 0`). Chỉ mục này giúp câu lệnh đếm quét trực tiếp trên cây B-Tree cực nhanh mà không cần quét toàn bộ bảng (Table Scan)."*
+
+---
 
 ---
 
