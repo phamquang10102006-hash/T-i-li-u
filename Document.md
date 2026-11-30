@@ -216,7 +216,7 @@ erDiagram
 
 ---
 
-#### ⭐ BẢNG 4: `MemberSubscription` (Hợp đồng Gói tập - Trái tim hệ thống)
+#### ⭐ BẢNG 4: `MemberSubscription` (Hợp đồng Gói tập)
 * **Ý nghĩa & Khóa:**
   * Quản lý hợp đồng dịch vụ cụ thể của từng hội viên sau khi mua gói.
   * `PK`: `SubscriptionId` (`VARCHAR(10)`); `FK`: `UserName` $\rightarrow$ `[User]`, `PlanId` $\rightarrow$ `PackagePlan`, `AssignedPtId` $\rightarrow$ `[User]` (PT phụ trách).
