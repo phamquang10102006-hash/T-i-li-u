@@ -73,7 +73,7 @@ Thầy chấm đồ án theo tư duy **Kỹ sư Phần mềm (Software Engineer)
   2. Vào `Đặt lịch PT` $\rightarrow$ Chọn ca sáng mai `08:00 - 09:00` $\rightarrow$ Bấm `Xác nhận đặt lịch`.
 * **Lời thoại chốt:**
   > *"Chuyển sang góc nhìn hội viên trên di động: Khách đăng nhập bằng **JWT Token (Role Member)**. 
-  > Thẻ tập số lập tức hiển thị trạng thái `ACTIVE`. **Điểm mấu chốt về an ninh:** Mã QR này được sinh từ **Token động kèm Timestamp và mã hóa băm HMAC SHA-256(Hash-based Message Authentication Code)**. Nếu khách chụp màn hình gửi bạn bè thì sau 60 giây mã đó sẽ vô giá trị, triệt tiêu nạn đi tập chui. 
+  > Thẻ tập số lập tức hiển thị trạng thái `ACTIVE`. **Điểm mấu chốt về an ninh:** Mã QR này được sinh từ **Token động kèm Timestamp và mã hóa băm HMAC SHA-256(Hash-based Message Authentication Code)**.
   > Khi hội viên vào đặt lịch, hệ thống chỉ lọc các ca có `is_Booked = 0` từ bảng `PTAvailability`. Bấm đặt ca $\rightarrow$ Hệ thống chuyển `is_Booked = 1`, tạo dòng `PTTrainingSession: SCHEDULED`, và gửi thông báo vào bảng `Notification` cho PT."*
 * **Ý nghĩa:** Chứng minh giải thuật **HMAC SHA-256 Token 60s chống gian lận** và cơ chế cập nhật trạng thái liên bảng.
 
