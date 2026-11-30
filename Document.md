@@ -17,135 +17,107 @@ Thầy chấm đồ án theo tư duy **Kỹ sư Phần mềm (Software Engineer)
 
 ---
 
-# PHẦN 1: KỊCH BẢN DEMO SẢN PHẨM "5 - 7 PHÚT QUẢNG CÁO"
-# PHẦN 1: KỊCH BẢN DEMO SẢN PHẨM CHUYÊN SÂU (7 - 9 PHÚT DÀNH CHO NGƯỜI NÓI NHANH)
+# PHẦN 1: KỊCH BẢN DEMO SẢN PHẨM CHUẨN ĐỒNG HỒ 7 PHÚT (KHÔNG SỢ LỐ GIỜ)
 
-Thầy dặn: *"Demo nhanh chóng, giống như quảng cáo sản phẩm, nói trong vòng 5 - 7 phút thôi, vừa Desktop vừa Web"*.
-> **Mục tiêu cốt lõi của phần Demo:** Không chỉ dừng lại ở việc "bấm nút này chạy ra màn hình kia" như một tester nghiệp dư, mà phải thể hiện được **tư duy kiến trúc kỹ sư**: Vừa thao tác, vừa chỉ rõ luồng dữ liệu chạy ngầm bên dưới (Under the Hood), cơ chế bảo mật, và lý do vì sao lại chọn giải pháp thiết kế đó. Điều này sẽ lập tức đập tan mọi nghi ngờ về việc "dùng AI code bừa mà không hiểu".
-
-### 1.1. Thứ tự mở ứng dụng trước khi bước lên bàn vấn đáp
-1. Docker Desktop đã chạy container `mssql` (SQL Server 2022).
-2. Backend API đã chạy ngầm tại cổng `http://localhost:5000` (hoặc mở sẵn Swagger `/swagger`).
-3. Mở sẵn App Desktop **WinUI 3** (`GymManagement.Desktop`).
-4. Mở sẵn Trình duyệt Web **Blazor Server** (`GymManagement.Web`), bấm `F12` chuyển sang chế độ màn hình di động (Responsive Phone).
----
-
-### 1.2. Kịch bản phối hợp thời gian thực (0:00 - 6:30)
-### 1.1. Thứ tự chuẩn bị môi trường trước khi bước lên bàn vấn đáp
-1. **Docker Database:** Container `mssql` (SQL Server 2022) đang chạy ở cổng `1433`.
-2. **Backend API:** Khởi chạy `GymManagement.Server.Api` ở cổng `http://localhost:5000` (mở sẵn một tab trình duyệt trang Swagger `/swagger` để sẵn sàng show khi thầy hỏi).
-3. **Desktop App (WinUI 3):** Mở sẵn ứng dụng `GymManagement.Desktop` ở màn hình Dashboard của Lễ tân.
-4. **Web Portal (Blazor Server):** Mở trình duyệt `http://localhost:5001`, bấm `F12` chuyển sang chế độ giả lập màn hình di động (iPhone / Pixel) để mô phỏng Hội viên và PT dùng điện thoại.
-5. **Cửa sổ hiển thị:** Chia đôi màn hình (Bên trái: WinUI 3 Desktop quầy; Bên phải: Web Portal di động) để trình diễn tính năng đồng bộ dữ liệu thời gian thực giữa 2 nền tảng.
-
-| Thời gian | Hành động trên màn hình | Lời thoại mẫu trước Thầy/Cô |
----
-
-### 1.2. Kịch bản Thuyết trình 6 Chặng Khép Kín (Kèm Cơ Chế Kỹ Thuật Ngầm)
-
-#### 🎙️ CHẶNG 1 (0:00 – 1:30): Mở Đầu, Định Vị Bài Toán & Tuyên Ngôn Kiến Trúc Kép
-* **Thao tác trên máy:** Đứng thẳng, trỏ tay vào 2 cửa sổ Desktop và Web đang mở song song.
-* **Lời thoại thuyết trình:**
-  > *"Kính thưa thầy, bài toán quản lý phòng gym hiện đại đòi hỏi hai nhóm nhu cầu hoàn toàn trái ngược nhau: 
-  > Thứ nhất là **tại quầy lễ tân**, nhân viên cần thao tác cực nhanh, tương tác trực tiếp với phần cứng máy in hóa đơn và webcam quét mã QR liên tục, nên một ứng dụng Web truyền thống sẽ không tối ưu hiệu năng. Vì vậy, nhóm em lựa chọn công nghệ **WinUI 3 trên nền Windows App SDK** theo mô hình **MVVM** để xử lý mượt mà và tận dụng tối đa phần cứng máy trạm.
-  > Thứ hai là **đối với Hội viên và Huấn luyện viên PT**, họ cần sự tiện lợi để tự phục vụ trên điện thoại di động mọi lúc mọi nơi: từ việc xuất trình mã QR, đặt lịch tập cho đến theo dõi chỉ số cơ thể. Do đó, nhóm em phát triển khối **Web Portal trên nền Blazor Server (.NET 8)** với giao diện Responsive.
-  > Cả hai nền tảng này hoàn toàn độc lập với nhau về mặt giao diện, nhưng được đồng bộ hóa thời gian thực 100% thông qua hệ thống **Backend ASP.NET Core Web API** tập trung và CSDL **SQL Server 2022** chạy trên nền Docker container."*
-* **Điểm nhấn kỹ thuật chứng minh bạn hiểu sâu:** Bạn đã giải thích được **lý do tại sao dùng Desktop + Web song hành** (Trade-off & Architectural Decision), chứ không phải làm bừa để đối phó.
+> **Chiến lược kiểm soát thời gian (Timeboxing):** Thầy khống chế thời gian demo tối đa **khoảng 7 phút**. Nếu nói lan man sẽ bị thầy ngắt lời giữa chừng; nếu chỉ bấm chuột lướt qua thì thầy sẽ nghĩ "code AI không hiểu gì". 
+> Kịch bản dưới đây được **căn chỉnh chính xác 6 phút 45 giây** (dành 15 giây đệm an toàn), chia thành 6 mốc nhịp nhàng: **Mỗi thao tác click chuột đều đi kèm 1 câu chốt kỹ thuật ngầm (Under the Hood)**. Dù bạn nói nhanh thì thời lượng thực tế sẽ rơi vào khoảng **5 phút 30 giây đến 6 phút 15 giây** — hoàn toàn chuẩn chỉ!
 
 ---
 
-#### 🎙️ CHẶNG 2 (1:30 – 3:30): Nghiệp Vụ Quầy: Đăng Ký, Thanh Toán POS VietQR & Giao Dịch ACID
-* **Thao tác trên màn hình Desktop (WinUI 3):**
-  1. Vào menu `Hội viên` $\rightarrow$ Bấm `Tiếp nhận mới` $\rightarrow$ Nhập: Họ tên, SĐT, Email.
-  2. Chọn đăng ký gói: "VIP 3 Tháng kèm Huấn luyện viên".
-  3. Bấm `Chuyển sang POS Thu tiền` $\rightarrow$ Màn hình POS hiện tổng tiền, chọn phương thức `VietQR`.
-  4. Màn hình tự động render mã **VietQR động** kèm số tiền và mã hóa đơn.
-  5. Bấm nút `Xác nhận đã thanh toán` $\rightarrow$ Hộp thoại `ReceiptPreviewDialog` bật lên mô phỏng hóa đơn in nhiệt chuẩn K80.
-* **Lời thoại thuyết trình:**
-  > *"Bây giờ em xin demo luồng nghiệp vụ đầu tiên: Tiếp nhận khách hàng tại quầy. 
-  > Khi lễ tân nhập thông tin và bấm lưu, Client WinUI 3 đóng gói dữ liệu vào `RegisterMemberDto` và gửi HTTP POST lên API. Tại tầng Core, hệ thống kiểm tra tính duy nhất của SĐT và băm mật khẩu ban đầu bằng thuật toán **BCrypt** trước khi lưu vào bảng `[User]`.
-  > Ngay sau đó, lễ tân điều hướng sang màn hình POS. Khi chọn phương thức thanh toán VietQR, thay vì dùng ảnh tĩnh, hệ thống gọi adapter `IVietQrAdapter` để biên dịch chuỗi payload theo chuẩn **NAPAS 247**, tự động gắn mã hóa đơn duy nhất `InvoiceCode` và số tiền chính xác để khách quét chuyển khoản ngân hàng mà không sợ nhầm lẫn.
-  > Khi thu ngân bấm 'Xác nhận', đây là nơi diễn ra một **Giao dịch ACID cực kỳ quan trọng** được quản lý bởi **Unit of Work**: 
-  > Hệ thống cùng lúc thực thi 3 thao tác: Cập nhật hóa đơn `Invoice` sang `PAID`, kích hoạt gói tập `MemberSubscription` sang `ACTIVE` kèm tự tính ngày hết hạn `EndDate`, và khởi tạo các buổi tập còn lại. Nếu 1 trong 3 thao tác này bị lỗi, `UnitOfWork` sẽ tự động Rollback toàn bộ để đảm bảo dòng tiền kế toán không bị sai lệch. 
-  > Cuối cùng, hệ thống mở hộp thoại xem trước biên lai nhiệt chuẩn K80 được thiết kế dưới dạng một **UserControl** độc lập trong WinUI 3."*
-* **Điểm nhấn kỹ thuật:** Bạn đã nói được từ khóa **BCrypt**, **DTO**, **Adapter NAPAS 247**, và giải thích cặn kẽ cơ chế **Unit of Work đảm bảo tính nguyên tử (Atomicity - ACID)**.
+### 1.1. Chuẩn bị sẵn trước khi bấm giờ (0 giây)
+1. **Docker:** Container `mssql` (SQL Server 2022) cổng `1433` đang chạy.
+2. **Backend API:** Chạy ngầm tại `http://localhost:5000` (mở sẵn 1 tab Swagger `/swagger`).
+3. **Màn hình chia đôi:**
+   * **Nửa trái:** Desktop WinUI 3 (`GymManagement.Desktop`) ở trang Dashboard Lễ tân.
+   * **Nửa phải:** Trình duyệt Web Blazor (`GymManagement.Web`), bấm `F12` ở chế độ Phone di động.
 
 ---
 
-#### 🎙️ CHẶNG 3 (3:30 – 5:15): Cổng Hội Viên: Mã QR Động Chống Gian Lận & Đặt Lịch PT 1-1
-* **Thao tác trên màn hình Web (Blazor di động):**
-  1. Đăng nhập bằng tài khoản Hội viên vừa tạo.
-  2. Mở tab `Thẻ tập số`: Thấy mã QR đang hiển thị cùng thanh đếm lùi thời gian.
-  3. Mở tab `Đặt lịch PT` $\rightarrow$ Chọn ngày mai $\rightarrow$ Hệ thống load các khung giờ rảnh của PT phụ trách $\rightarrow$ Bấm chọn ca `08:00 - 09:00` $\rightarrow$ Bấm `Xác nhận đặt lịch`.
-* **Lời thoại thuyết trình:**
-  > *"Bây giờ em chuyển sang góc nhìn của khách hàng trên điện thoại di động qua cổng Web Blazor. 
-  > Khi hội viên đăng nhập, API cấp một chuỗi **JWT Token** mang Claims vai trò `Member`. Khách hàng mở Thẻ tập số, thẻ này đã lập tức được kích hoạt trạng thái `ACTIVE`.
-  > **Đặc biệt về mặt bảo mật:** Thầy có thể thấy mã QR này có một thanh đếm lùi 60 giây. Để giải quyết bài toán hội viên chụp ảnh màn hình mã QR gửi cho bạn bè vào tập chui, hệ thống của em sinh mã QR từ một **Token động kèm Timestamp và mã hóa băm HMAC SHA-256**. Cứ sau 60 giây, token này tự động xoay vòng làm mới. Mã chụp màn hình gửi đi sau 60 giây khi đưa vào máy quét sẽ bị từ chối ngay lập tức.
-  > Tiếp theo, hội viên vào phân hệ Đặt lịch tập với PT. Hệ thống chỉ query những ca làm việc có `is_Booked = 0` từ bảng `PTAvailability`. Khi hội viên bấm 'Đặt lịch', hệ thống thực hiện hai việc: Chuyển ca rảnh thành `is_Booked = 1` và tạo một bản ghi `PTTrainingSession` ở trạng thái `SCHEDULED`, đồng thời bắn một thông báo thời gian thực vào bảng `Notification` cho Huấn luyện viên."*
-* **Điểm nhấn kỹ thuật:** Nêu bật được **giải thuật Token xoay vòng 60s (HMAC + Timestamp) chống gian lận thẻ tập** – đây là tư duy an ninh mà giảng viên rất trân trọng.
+### 1.2. Kịch bản Bấm Giờ Chi Tiết (Timeline: 0:00 - 6:45)
+
+```
+[0:00] ──(45s)── [0:45] ──(1m30s)── [2:15] ──(1m30s)── [3:45] ──(1m15s)── [5:00] ──(1m15s)── [6:15] ──(30s)── [6:45]
+ Khởi động &       Quầy POS:         Cổng Hội viên:      Cổng PT: Dạy,        Camera Check-in:    Báo cáo BI &
+ Tuyên ngôn C4     ACID Transaction  QR động HMAC 60s    InBody Time-series   Green & Red Test    Kết luận chốt
+```
 
 ---
 
-#### 🎙️ CHẶNG 4 (5:15 – 6:45): Cổng PT: Lịch Dạy, Nghiệm Thu Ca & Quản Trị Chỉ Số Thể Hình InBody
-* **Thao tác trên màn hình Web (Blazor di động - Tab PT):**
-  1. Đăng nhập tài khoản của Huấn luyện viên PT phụ trách.
-  2. Bấm vào icon quả chuông: Thấy thông báo có học viên vừa book lịch.
-  3. Mở thời khóa biểu tuần: Thấy ca tập lúc `08:00` sáng mai đã được điền tên học viên.
-  4. Mở chi tiết ca tập $\rightarrow$ Bấm `Nghiệm thu ca dạy & Cập nhật thể chất`.
-  5. Nhập số liệu máy InBody: Cân nặng 72kg, Chiều cao 175cm, Tỷ lệ mỡ 18%, Cơ xương 34kg.
-  6. Bấm `Hoàn tất ca tập`.
-* **Lời thoại thuyết trình:**
-  > *"Em chuyển sang vai trò Huấn luyện viên PT. 
-  > Trên thanh điều hướng, icon quả chuông tự động cập nhật số đếm thông báo chưa đọc. Câu truy vấn đếm thông báo này được tối ưu bằng **Nonclustered Index `IX_Notification_UserName_IsRead`**, giúp quét B-Tree chỉ mất vài mili-giây.
-  > PT xem lịch dạy dạng lưới trực quan. Khi ca tập kết thúc, PT đóng vai trò người kiểm soát chất lượng chuyên môn: PT nhập bài tập đã hướng dẫn và cập nhật kết quả đo máy InBody.
-  > Hệ thống tự động tính toán chỉ số khối cơ thể **BMI** theo công thức chuẩn y khoa và lưu vào bảng `MemberBodyMetric`. Vì chỉ số thể hình là **dữ liệu biến thiên theo thời gian (Time-series data)**, nên việc tách riêng bảng này cho phép hệ thống vẽ biểu đồ Line Chart thể hiện sự giảm mỡ và tăng cơ của khách hàng qua từng tháng.
-  > Khi PT bấm 'Hoàn tất', hệ thống chuyển trạng thái ca tập sang `COMPLETED`, đồng thời **tự động trừ trường `RemainingPtSessions` đi 1 buổi** trong hợp đồng của hội viên."*
-* **Điểm nhấn kỹ thuật:** Nêu được **Index B-Tree tối ưu câu lệnh đếm**, công thức tính toán tự động, và lý giải tại sao thiết kế bảng `MemberBodyMetric` dạng **Time-series**.
+#### ⏱️ MỐC 1 (0:00 – 0:45) | 45 giây: Khởi Động & Tuyên Ngôn Kiến Trúc Kép
+* **Thao tác:** Đứng thẳng, chỉ tay vào 2 cửa sổ Desktop và Web đang mở song song.
+* **Lời thoại chốt:**
+  > *"Kính thưa thầy, hệ thống Gym Management giải quyết trọn vẹn bài toán vận hành phòng gym qua mô hình kiến trúc kép: 
+  > Tại quầy tiếp tân, nhóm em chọn **WinUI 3 trên Windows App SDK (mô hình MVVM)** để xử lý mượt mà tác vụ phần cứng máy in và camera quét mã liên tục. 
+  > Đối với Hội viên và PT, nhóm em chọn **Blazor Server (.NET 8)** responsive trên di động để họ tự phục vụ mọi lúc mọi nơi. 
+  > Hai khối giao diện này hoàn toàn độc lập, nhưng đồng bộ thời gian thực qua **Backend ASP.NET Core API** và CSDL **SQL Server 2022** trên Docker."*
+* **Ý nghĩa:** Trả lời ngay câu hỏi *"Tại sao vừa làm Desktop vừa làm Web?"*, khẳng định có tư duy kiến trúc ngay từ giây đầu tiên.
 
 ---
 
-#### 🎙️ CHẶNG 5 (6:45 – 8:30): Kiểm Soát Ra/Vào Quầy (Happy Path & Xử Lý Tình Huống Vi Phạm)
-* **Thao tác trên màn hình Desktop (WinUI 3):**
-  1. Quay lại Desktop: Mở trang `CheckInCounterPage` (chế độ Kiosk Lễ tân).
-  2. **Thao tác 1 (Happy Path):** Đưa mã QR trên điện thoại hội viên vào camera $\rightarrow$ Âm thanh *Bíp*, màn hình chớp **Đèn Xanh: "Hợp lệ - Chào mừng Nguyễn Văn A"** $\rightarrow$ Số buổi tập còn lại giảm đi 1.
-  3. **Thao tác 2 (Negative Test - Điểm nhấn ăn tiền):** Cố tình quét lại mã đó lần thứ hai ngay lập tức (hoặc quét một mã thẻ đã hết hạn/bảo lưu) $\rightarrow$ Màn hình chớp **Đèn Đỏ: "Từ chối - Gói tập đang bị bảo lưu / Quét trùng lặp"**.
-* **Lời thoại thuyết trình:**
-  > *"Bây giờ em quay trở lại quầy lễ tân để thực hiện khâu cuối cùng: Kiểm soát an ninh ra/vào phòng tập bằng camera thời gian thực.
-  > Giao diện `CheckInCounterPage` được thiết kế theo chuẩn **Kiosk Mode**: Camera chạy ngầm liên tục qua adapter `CameraScannerAdapter` tích hợp thư viện ZXing, giải mã mã vạch dưới 100 mili-giây mà không bắt lễ tân phải click chuột thủ công.
-  > **Thứ nhất (Luồng hợp lệ):** Khi quét mã QR của hội viên vừa rồi, Backend kiểm tra thỏa mãn cả 4 điều kiện: Gói đang `ACTIVE`, còn hạn, còn lượt và không bảo lưu. Hệ thống hiện **Đèn Xanh**, trừ 1 buổi tập và ghi log `ALLOWED`.
-  > **Thứ hai (Luồng ngoại lệ - Em xin chủ động thử nghiệm vi phạm):** Em cố tình đưa mã này quét lại lần nữa khi chưa hết thời gian giãn cách, hoặc quét một thẻ đang bị đóng băng `FROZEN`. Hệ thống lập tức kích hoạt cơ chế phòng vệ: Bật **Đèn Đỏ cảnh báo** to bản trên màn hình lễ tân và ghi vào bảng `CheckInLog` với trạng thái `DENIED` kèm lý do cụ thể. 
-  > Thầy có thể thấy, dù bị từ chối nhưng hệ thống của em **vẫn INSERT một dòng vào `CheckInLog`**, vì đây là nguyên tắc an ninh tối quan trọng: Giúp phòng gym phát hiện các hành vi gian lận hoặc dùng thẻ lậu để kịp thời xử lý tại cửa."*
-* **Điểm nhấn kỹ thuật:** Chủ động demo **Tình huống lỗi (Negative Test / Edge Case)**. 99% sinh viên chỉ dám demo trường hợp chạy đúng; khi bạn chủ động thử quét sai và giải thích cặn kẽ tại sao ghi log `DENIED`, giảng viên sẽ thấy ngay bạn là người làm chủ 100% hệ thống.
+#### ⏱️ MỐC 2 (0:45 – 2:15) | 1 phút 30 giây: Quầy POS: Tiếp Nhận, VietQR & Giao Dịch ACID
+* **Thao tác trên Desktop (WinUI 3):**
+  1. Vào `Hội viên` $\rightarrow$ `Tiếp nhận mới`: Nhập Tên, SĐT, chọn gói "VIP kèm PT".
+  2. Bấm `Sang POS Thu tiền` $\rightarrow$ Chọn phương thức `VietQR` $\rightarrow$ Hiện mã QR động.
+  3. Bấm `Xác nhận thanh toán` $\rightarrow$ Hiện preview hóa đơn in nhiệt K80.
+* **Lời thoại chốt:**
+  > *"Tại quầy, lễ tân nhập thông tin khách. Client gửi DTO lên API, mật khẩu được băm bằng **BCrypt** trước khi ghi vào bảng `[User]`. 
+  > Khi sang POS, hệ thống gọi `IVietQrAdapter` để sinh mã **VietQR động chuẩn NAPAS 247** kèm mã hóa đơn duy nhất `InvoiceCode`. 
+  > Khi bấm xác nhận, đây là một **Giao dịch ACID** do **Unit of Work** quản lý: Cùng lúc cập nhật `Invoice` sang `PAID`, kích hoạt `MemberSubscription` sang `ACTIVE`, tự tính ngày hết hạn `EndDate` và nạp số buổi tập. Nếu 1 bước lỗi, hệ thống Rollback 100% để chống sai lệch sổ cái. Hóa đơn K80 được render qua một **UserControl** độc lập trong WinUI 3."*
+* **Ý nghĩa:** Bắn ra các từ khóa then chốt: **BCrypt**, **Adapter NAPAS**, **Giao dịch ACID**, **Unit of Work**, **UserControl**.
 
 ---
 
-#### 🎙️ CHẶNG 6 (8:30 – 9:15): Khép Lại Demo & Báo Cáo BI Doanh Thu
-* **Thao tác trên màn hình Desktop:** Mở trang `Báo cáo & Thống kê` $\rightarrow$ Thấy hóa đơn vừa thu tiền đã được cộng dồn vào biểu đồ doanh thu ngày và thống kê lưu lượng check-in.
-* **Lời thoại thuyết trình kết thúc:**
-  > *"Để khép lại toàn bộ vòng đời vận hành, toàn bộ dòng tiền từ hóa đơn lúc nãy và lượt quét check-in vừa rồi đã được hệ thống tổng hợp tức thì lên màn hình **Báo cáo Thống kê BI**. 
-  > Quản trị viên có thể theo dõi doanh thu thực thu sau khi trừ hoàn tiền, xem biểu đồ lưu lượng hội viên theo từng khung giờ trong ngày để phân bổ nhân viên dọn dẹp và bảo trì máy tập.
-  > Em xin khẳng định: Toàn bộ quy trình từ Desktop WinUI 3 đến Web Blazor đều vận hành trơn tru, tuân thủ chặt chẽ kiến trúc phân tầng, phân tách DTO và bảo đảm toàn vẹn dữ liệu qua Unit of Work. 
-  > Em xin kết thúc phần demo thực tế và kính mời thầy đặt câu hỏi về CSDL cũng như mã nguồn của dự án ạ!"*
+#### ⏱️ MỐC 3 (2:15 – 3:45) | 1 phút 30 giây: Cổng Hội Viên: Mã QR Động 60s & Đặt Lịch PT 1-1
+* **Thao tác trên Web (Blazor di động):**
+  1. Đăng nhập tài khoản Hội viên vừa tạo $\rightarrow$ Mở `Thẻ tập số`.
+  2. Vào `Đặt lịch PT` $\rightarrow$ Chọn ca sáng mai `08:00 - 09:00` $\rightarrow$ Bấm `Xác nhận đặt lịch`.
+* **Lời thoại chốt:**
+  > *"Chuyển sang góc nhìn hội viên trên di động: Khách đăng nhập bằng **JWT Token (Role Member)**. 
+  > Thẻ tập số lập tức hiển thị trạng thái `ACTIVE`. **Điểm mấu chốt về an ninh:** Mã QR này được sinh từ **Token động kèm Timestamp và mã hóa băm HMAC SHA-256**, tự xoay vòng mỗi 60 giây. Nếu khách chụp màn hình gửi bạn bè thì sau 60 giây mã đó sẽ vô giá trị, triệt tiêu nạn đi tập chui. 
+  > Khi hội viên vào đặt lịch, hệ thống chỉ lọc các ca có `is_Booked = 0` từ bảng `PTAvailability`. Bấm đặt ca $\rightarrow$ Hệ thống chuyển `is_Booked = 1`, tạo dòng `PTTrainingSession: SCHEDULED`, và gửi thông báo vào bảng `Notification` cho PT."*
+* **Ý nghĩa:** Chứng minh giải thuật **HMAC SHA-256 Token 60s chống gian lận** và cơ chế cập nhật trạng thái liên bảng.
 
 ---
 
-### 1.3. Bảng "Từ Khóa Đắt Giá" Cần Bắn Ra Trong Lúc Thuyết Trình
-Trong lúc nói, việc chêm đúng các thuật ngữ kỹ thuật chuyên nghiệp sẽ tạo ấn tượng rất mạnh với thầy:
+#### ⏱️ MỐC 4 (3:45 – 5:00) | 1 phút 15 giây: Cổng PT: Lịch Dạy, Nghiệm Thu & InBody Time-Series
+* **Thao tác trên Web (Tab PT):**
+  1. Đăng nhập PT $\rightarrow$ Thấy thông báo ở icon quả chuông $\rightarrow$ Mở thời khóa biểu thấy ca `08:00` đã được book.
+  2. Bấm vào ca tập $\rightarrow$ Nhập số đo InBody (Cân nặng, Cơ, Mỡ) $\rightarrow$ Bấm `Hoàn tất ca dạy`.
+* **Lời thoại chốt:**
+  > *"Chuyển sang Huấn luyện viên PT: Quả chuông hiển thị số thông báo chưa đọc, truy vấn này chạy cực nhanh nhờ **Index B-Tree `IX_Notification_UserName_IsRead`**. 
+  > PT thấy ca dạy đã được lên lịch. Dạy xong, PT cập nhật giáo án và nhập chỉ số InBody. Hệ thống tự động tính chỉ số **BMI** và lưu vào bảng `MemberBodyMetric`. Em thiết kế bảng này tách rời dạng **chuỗi thời gian (Time-series data)** để vẽ biểu đồ theo dõi tiến độ giảm mỡ qua từng tháng. 
+  > Bấm 'Hoàn tất' $\rightarrow$ Ca tập chuyển sang `COMPLETED`, đồng thời **tự động trừ 1 buổi tập PT** của khách hàng."*
+* **Ý nghĩa:** Chứng minh hiểu sâu về **Index B-Tree tối ưu đếm**, thiết kế bảng **Time-series**, và sự liên kết trừ buổi tập.
 
-| Thuật ngữ nghiệp vụ | Thuật ngữ kỹ thuật tương ứng cần nói | Tác dụng ghi điểm |
-| :--- | :--- | :--- |
-| **0:00 – 1:00** | Đứng thẳng, mở 2 cửa sổ Desktop và Web song song trên màn hình. | *"Kính thưa thầy, hệ thống Gym Management của nhóm em giải quyết bài toán vận hành khép kín cho phòng gym chuyên nghiệp. Hệ thống gồm 2 khối client: **Desktop WinUI 3** cho Lễ tân quầy xử lý tác vụ tốc độ cao; và **Web Blazor** cho Hội viên và Huấn luyện viên PT tự phục vụ trên điện thoại di động."* |
-| **1:00 – 2:30** | Trên Desktop: Vào `MembersPage` $\rightarrow$ Đăng ký nhanh 1 hội viên mới $\rightarrow$ Chuyển sang `PosBillingPage` chọn gói VIP 3 Tháng $\rightarrow$ Bấm "Thanh toán". | *"Tại quầy lễ tân, khách đến đăng ký, tiếp tân tạo hồ sơ chỉ với 2 bước. Tại màn hình POS, hệ thống tích hợp sinh mã **VietQR động chuẩn NAPAS 247**. Khách chuyển khoản hoặc trả tiền mặt, thu ngân bấm xác nhận $\rightarrow$ Hệ thống tự động in biên lai in nhiệt chuẩn K80."* |
-| **2:30 – 4:30** | Chuyển sang trình duyệt Web: Đăng nhập tài khoản Hội viên vừa tạo $\rightarrow$ Mở Thẻ tập số $\rightarrow$ Vào tab "Đặt lịch PT" $\rightarrow$ Chọn lịch rảnh của PT sáng mai $\rightarrow$ Bấm Đặt lịch. | *"Ngay sau khi hóa đơn thanh toán xong, Hội viên mở Web Portal trên điện thoại: Thẻ tập số đã được kích hoạt kèm **Mã QR động**. Hội viên chủ động xem thời khóa biểu rảnh của Huấn luyện viên được gán để đặt ca tập 1-1 mà không cần gọi điện thoại."* |
-| **4:30 – 5:30** | Mở tab ẩn danh Web: Đăng nhập tài khoản PT $\rightarrow$ Thấy lịch hẹn mới $\rightarrow$ Bấm vào nhập chỉ số **InBody** (cân nặng, cơ, mỡ) $\rightarrow$ Xác nhận hoàn tất ca dạy. | *"Phía Huấn luyện viên PT, họ quản lý lịch dạy trực quan. Sau buổi tập, PT cập nhật chỉ số thể hình InBody của học viên và xác nhận hoàn tất buổi dạy $\rightarrow$ Hệ thống tự động trừ 1 buổi tập PT của hội viên."* |
-| **5:30 – 6:30** | Quay lại Desktop: Mở trang `CheckInCounterPage` $\rightarrow$ Bật webcam quét mã QR trên điện thoại hội viên $\rightarrow$ Hiện đèn xanh "Chào mừng hội viên". | *"Khép lại quy trình là chức năng điểm danh thường nhật tại quầy: Khi hội viên đến phòng tập, camera quét mã QR trên điện thoại $<100\text{ms}$, hệ thống tự kiểm tra hạn dùng, trừ 1 lượt tập và cho phép vào cửa."* |
-| **Kết luận** | Chuyển sang màn hình Diagram CSDL. | *"Toàn bộ dữ liệu giữa Desktop và Web được đồng bộ thông qua Backend ASP.NET Core API và CSDL SQL Server trên Docker. Em xin kết thúc phần demo sản phẩm ạ!"* |
-| Giao diện Desktop | **WinUI 3, Windows App SDK, MVVM Pattern, UserControl** | Chứng minh không dùng WinForms hay WPF kéo thả thời xưa. |
-| Lưu dữ liệu | **Entity Framework Core 8, Generic Repository, Unit of Work, Transaction ACID** | Chứng minh hiểu sâu về quản lý phiên làm việc CSDL và tính toàn vẹn dữ liệu. |
-| Gọi dữ liệu từ web | **RESTful Web API, DTO Projection, ApiResponse envelope** | Chứng minh hiểu chuẩn giao tiếp API hiện đại, không trả Entity thô. |
-| Quét mã QR | **Token động xoay vòng 60s, mã hóa HMAC SHA-256, ZXing Optical Decoder** | Chứng minh có tư duy giải quyết bài toán gian lận an ninh trong thực tế. |
-| Chuyển khoản | **Adapter Pattern, Chuỗi Payload VietQR chuẩn NAPAS 247** | Chứng minh áp dụng Design Pattern vào tích hợp dịch vụ bên thứ ba. |
-| Mật khẩu | **BCrypt Salted Hashing, Claims-based JWT Authorization** | Chứng minh tuân thủ chuẩn an toàn bảo mật OWASP. |
+---
+
+#### ⏱️ MỐC 5 (5:00 – 6:15) | 1 phút 15 giây: Camera Check-In Quầy: Thử Nghiệm Đúng & Cố Tình Thử Sai
+* **Thao tác trên Desktop (WinUI 3):**
+  1. Mở trang `CheckInCounterPage` (chế độ Kiosk).
+  2. **Thao tác 1 (Quét đúng):** Đưa mã QR trên điện thoại vào webcam $\rightarrow$ Âm thanh *Bíp*, chớp **Đèn Xanh: "Hợp lệ - Chào mừng"** $\rightarrow$ Số buổi tập giảm đi 1.
+  3. **Thao tác 2 (Chủ động quét sai/vi phạm):** Đưa mã quét lại ngay lập tức (hoặc quét mã hết hạn) $\rightarrow$ Chớp **Đèn Đỏ: "Từ chối - Gói tập đang bảo lưu / Quét trùng lặp"**.
+* **Lời thoại chốt:**
+  > *"Em quay lại quầy lễ tân với màn hình Check-in Kiosk tự động nhận diện webcam qua thư viện ZXing dưới 100 mili-giây. 
+  > **Trường hợp 1:** Quét mã hợp lệ, Backend kiểm tra đủ 4 điều kiện (Active, còn hạn, còn buổi, không bảo lưu) $\rightarrow$ Bật **Đèn Xanh**, trừ 1 lượt tập và ghi `CheckInLog: ALLOWED`. 
+  > **Trường hợp 2 (Em xin chủ động thử nghiệm vi phạm):** Em cố tình quét trùng lặp hoặc quét thẻ bị đóng băng `FROZEN` $\rightarrow$ Hệ thống lập tức bật **Đèn Đỏ cảnh báo** và ghi `CheckInLog: DENIED` kèm lý do. 
+  > Việc vẫn lưu log khi bị từ chối giúp phòng gym phát hiện các nỗ lực dùng thẻ lậu để xử lý tại cửa."*
+* **Ý nghĩa:** Cú hích quyết định! **Chủ động thử sai (Negative Test)** chứng minh bạn làm chủ 100% phần mềm, không sợ lỗi, tư duy thực tế.
+
+---
+
+#### ⏱️ MỐC 6 (6:15 – 6:45) | 30 giây: Báo Cáo BI Doanh Thu & Câu Kết Quyết Định
+* **Thao tác trên Desktop:** Bấm mở trang `Báo cáo Thống kê` $\rightarrow$ Thấy số liệu tiền và lượt check-in vừa rồi đã nhảy lên biểu đồ.
+* **Lời thoại chốt hạ:**
+  > *"Toàn bộ doanh thu vừa thu và lượt check-in vừa quét đã được tổng hợp tức thì lên màn hình **Báo cáo BI** để quản trị viên theo dõi theo thời gian thực. 
+  > Hệ thống vận hành trơn tru, khép kín, phân tách DTO sạch sẽ và bảo đảm toàn vẹn dữ liệu qua Unit of Work. 
+  > Đúng 6 phút 45 giây, em xin kết thúc phần demo sản phẩm và sẵn sàng trả lời các câu hỏi chuyên sâu của thầy ạ!"*
+
+---
+
+### 1.3. Nhớ Nằm Lòng "Quy Tắc 3 KHÔNG" Khi Demo
+1. **KHÔNG bấm chuột trong im lặng:** Tay bấm đến đâu, miệng giải thích nghiệp vụ và luồng kỹ thuật ngầm đến đó.
+2. **KHÔNG giải thích vụn vặt UI:** Đừng nói *"Chỗ này em dùng màu xanh, chỗ kia em bo góc tròn"*. Thầy muốn nghe: *"Chỗ này em dùng MVVM UserControl, chỗ kia em dùng Transaction ACID"*.
+3. **KHÔNG chờ thầy nhắc chuyển cảnh:** Cứ hết 1 phân hệ là chủ động nói: *"Bây giờ em chuyển sang..."* để giữ nhịp thuyết trình chủ động của một kỹ sư!
 
 ---
 
