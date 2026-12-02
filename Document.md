@@ -62,8 +62,8 @@ Thầy chấm đồ án theo tư duy **Kỹ sư Phần mềm (Software Engineer)
 * **Lời thoại chốt:**
   > *"Tại quầy, lễ tân nhập thông tin khách. Client gửi DTO lên API, mật khẩu được băm bằng **BCrypt** trước khi ghi vào bảng `[User]`. 
   > Khi sang POS, hệ thống gọi `IVietQrAdapter` để sinh mã **VietQR động chuẩn NAPAS 247** kèm mã hóa đơn duy nhất `InvoiceCode`. 
-  > Khi bấm xác nhận, đây là một **Giao dịch ACID** do **Unit of Work** quản lý: Cùng lúc cập nhật `Invoice` sang `PAID`, kích hoạt `MemberSubscription` sang `ACTIVE`, tự tính ngày hết hạn `EndDate` và nạp số buổi tập. Nếu 1 bước lỗi, hệ thống Rollback 100% để chống sai lệch sổ cái. Hóa đơn K80 được render qua một **UserControl** độc lập trong WinUI 3."*
-* **Ý nghĩa:** Bắn ra các từ khóa then chốt: **BCrypt**, **Adapter NAPAS**, **Giao dịch ACID**, **Unit of Work**, **UserControl**.
+  > Khi bấm xác nhận, đây là một **Giao dịch ACID** do **Unit of Work** quản lý: Cùng lúc cập nhật `Invoice` sang `PAID`, kích hoạt `MemberSubscription` sang `ACTIVE`, tự tính ngày hết hạn `EndDate` và nạp số buổi tập. Nếu 1 bước lỗi, hệ thống Rollback 100% để chống sai lệch sổ cái. Hóa đơn K80 được render qua hộp thoại `ReceiptPreviewDialog` kế thừa `ContentDialog` tách biệt trong WinUI 3."*
+* **Ý nghĩa:** Bắn ra các từ khóa then chốt: **BCrypt**, **Adapter NAPAS**, **Giao dịch ACID**, **Unit of Work**, **ContentDialog / MVVM**.
 
 ---
 
@@ -73,7 +73,7 @@ Thầy chấm đồ án theo tư duy **Kỹ sư Phần mềm (Software Engineer)
   2. Vào `Đặt lịch PT` $\rightarrow$ Chọn ca sáng mai `08:00 - 09:00` $\rightarrow$ Bấm `Xác nhận đặt lịch`.
 * **Lời thoại chốt:**
   > *"Chuyển sang góc nhìn hội viên trên di động: Khách đăng nhập bằng **JWT Token (Role Member)**. 
-  > Thẻ tập số lập tức hiển thị trạng thái `ACTIVE`. **Điểm mấu chốt về an ninh:** Mã QR này được sinh từ **Token động kèm Timestamp và mã hóa băm HMAC SHA-256(Hash-based Message Authentication Code)**.
+  > Thẻ tập số lập tức hiển thị trạng thái `ACTIVE`. **Điểm mấu chốt về an ninh:** Mã QR này được sinh từ **Token động kèm Timestamp và mã hóa băm HMAC SHA-256**, tự xoay vòng mỗi 60 giây. Nếu khách chụp màn hình gửi bạn bè thì sau 60 giây mã đó sẽ vô giá trị, triệt tiêu nạn đi tập chui. 
   > Khi hội viên vào đặt lịch, hệ thống chỉ lọc các ca có `is_Booked = 0` từ bảng `PTAvailability`. Bấm đặt ca $\rightarrow$ Hệ thống chuyển `is_Booked = 1`, tạo dòng `PTTrainingSession: SCHEDULED`, và gửi thông báo vào bảng `Notification` cho PT."*
 * **Ý nghĩa:** Chứng minh giải thuật **HMAC SHA-256 Token 60s chống gian lận** và cơ chế cập nhật trạng thái liên bảng.
 
@@ -116,7 +116,7 @@ Thầy chấm đồ án theo tư duy **Kỹ sư Phần mềm (Software Engineer)
 
 ### 1.3. Nhớ Nằm Lòng "Quy Tắc 3 KHÔNG" Khi Demo
 1. **KHÔNG bấm chuột trong im lặng:** Tay bấm đến đâu, miệng giải thích nghiệp vụ và luồng kỹ thuật ngầm đến đó.
-2. **KHÔNG giải thích vụn vặt UI:** Đừng nói *"Chỗ này em dùng màu xanh, chỗ kia em bo góc tròn"*. Thầy muốn nghe: *"Chỗ này em dùng MVVM UserControl, chỗ kia em dùng Transaction ACID"*.
+2. **KHÔNG giải thích vụn vặt UI:** Đừng nói *"Chỗ này em dùng màu xanh, chỗ kia em bo góc tròn"*. Thầy muốn nghe: *"Chỗ này em dùng MVVM tách ViewModel + Dialog tái sử dụng, chỗ kia em dùng Transaction ACID"*.
 3. **KHÔNG chờ thầy nhắc chuyển cảnh:** Cứ hết 1 phân hệ là chủ động nói: *"Bây giờ em chuyển sang..."* để giữ nhịp thuyết trình chủ động của một kỹ sư!
 
 ---
@@ -216,7 +216,7 @@ erDiagram
 
 ---
 
-#### ⭐ BẢNG 4: `MemberSubscription` (Hợp đồng Gói tập)
+#### ⭐ BẢNG 4: `MemberSubscription` (Hợp đồng Gói tập - Trái tim hệ thống)
 * **Ý nghĩa & Khóa:**
   * Quản lý hợp đồng dịch vụ cụ thể của từng hội viên sau khi mua gói.
   * `PK`: `SubscriptionId` (`VARCHAR(10)`); `FK`: `UserName` $\rightarrow$ `[User]`, `PlanId` $\rightarrow$ `PackagePlan`, `AssignedPtId` $\rightarrow$ `[User]` (PT phụ trách).
@@ -433,28 +433,102 @@ flowchart TB
 ```
 
 ### 4.2. Quy tắc Lập trình Module (Clean Architecture & SOLID)
-* **Tại Client Desktop (WinUI 3):**
-  * Tuân thủ chuẩn **MVVM (Model - View - ViewModel)** qua thư viện `CommunityToolkit.Mvvm`.
-  * Tách biệt hoàn toàn XAML và Logic. Các màn hình phức tạp được chia nhỏ thành các **User Control** (VD: `ReceiptPreviewDialog`, `MemberCardControl`), tuyệt đối không viết code xử lý nghiệp vụ trong file `.xaml.cs`.
+* **Tại Client Desktop (WinUI 3) & Web (Blazor):**
+  * Tuân thủ chuẩn **MVVM (Model - View - ViewModel)** qua thư viện `CommunityToolkit.Mvvm` (`[ObservableProperty]`, `[RelayCommand]`) và tiêm phụ thuộc qua `IServiceProvider` trong `App.xaml.cs`.
+  * Tách biệt giao diện và xử lý: Trên Desktop, các luồng thao tác phức tạp được tách thành các `ContentDialog` tái sử dụng trong thư mục `Dialogs/` (như `ReceiptPreviewDialog`, `VietQrPaymentDialog`, `RegisterMemberWizard`, `FreezeSubscriptionDialog`); trên Web, tách thành các Razor Components dùng lại (`NotificationBell.razor`, `DigitalSubscriptionWidget.razor`, `PtBookingWizard.razor`). Toàn bộ logic gọi API nằm ở `ViewModel` / `Services`, không dồn nghiệp vụ vào code-behind.
 * **Tại Tầng Nghiệp Vụ (Core Services):**
-  * Áp dụng nguyên tắc **Single Responsibility (S trong SOLID)**: Tách riêng 7 service chuyên biệt: `AuthService`, `MemberService`, `CheckInService`, `PtService`, `BillingService`, `ReportService`, `SystemSettingService`.
-  * Áp dụng **Dependency Inversion (D trong SOLID)**: Các Controller của API không gọi trực tiếp class thực thi mà phụ thuộc vào Interface Contracts (`IMemberService`, `IBillingService`).
+  * Áp dụng nguyên tắc **Single Responsibility (S trong SOLID)**: Tách riêng 8 service chuyên biệt trong `Server.Core/Services/`: `AuthService`, `MemberService`, `CheckInService`, `PtService`, `BillingService`, `ReportService`, `SystemSettingService`, `NotificationService`.
+  * Áp dụng **Dependency Inversion (D trong SOLID)**: Các Controller của API không gọi trực tiếp class thực thi mà phụ thuộc vào Interface Contracts (`IMemberService`, `IBillingService`, `ICheckInService`...).
 
-### 4.3. Giao tiếp giữa các Module ("Mối nối") & Vấn đề BẢO MẬT API (Vụ hack BKHN)
+### 4.3. Giao tiếp giữa các Module ("Mối nối"), Tham số truyền qua & Bảo mật API
+
 > [!IMPORTANT]
-> **Điểm thầy nhấn mạnh nhất:** *"Viết Web API có debug không? Dữ liệu có bảo mật không? Vụ BKHN sinh viên hack lộ data giảng viên vì không kiểm soát API!"*
+> **Điểm thầy soi kỹ nhất ở Phần Lập trình:** *"Các module liên lạc với nhau qua mối nối nào? Quá trình xây dựng tham số qua chỗ nối ra sao? Có lưu ý gì ở mối nối không? Có debug Web API và chặn lộ dữ liệu kiểu vụ BKHN không?"*
 
-Bạn tự tin trả lời 3 luận điểm kỹ sư:
-1. **Công cụ Debug API thực tế:**
-   * Sử dụng **Swagger UI** (`/swagger`) và **Postman** để kiểm tra trực quan Schema Request/Response.
-   * Viết **Integration Tests tự động** bằng `WebApplicationFactory<Program>` trong project `GymManagement.Server.ApiTests`. Khi chạy `dotnet test`, hệ thống tự dựng WebServer ảo để test HTTP Status Code (`200 OK`, `400 Bad Request`, `401 Unauthorized`).
-2. **Nguyên nhân vụ hack lộ dữ liệu BKHN:**
-   * Do API trả về nguyên xi Entity CSDL (Over-posting / Data Leakage), để lộ các trường nhạy cảm bên trong.
-   * Do lỗ hổng **IDOR (Insecure Direct Object References)**: Người dùng sửa `id` trên đường dẫn URL để xem lén hồ sơ của người khác do hệ thống không kiểm tra quyền sở hữu tài nguyên.
-3. **Cách hệ thống Gym Management phòng vệ 100%:**
-   * **Không bao giờ trả Entity thô ra ngoài:** Mọi API đều giao tiếp qua **DTO (Data Transfer Object)**. Các trường nhạy cảm như `PasswordHash`, `CreatedByAdminId` tuyệt đối không bao giờ xuất hiện trong DTO trả về.
-   * **Bảo mật mặc định (FallbackPolicy):** Mọi endpoint trong hệ thống mặc định đều bị chặn `[Authorize]`. Chỉ mở `[AllowAnonymous]` duy nhất tại endpoint `/login`.
-   * **Chống IDOR bằng JWT Claims:** Khi Hội viên gọi API xem thông tin cá nhân hoặc đặt lịch, Controller lấy `UserName` trực tiếp từ **Claims trong Token JWT** của người đang đăng nhập, chứ không tin tưởng tham số `userId` gửi lên từ Client. Do đó, hacker không thể đổi ID để xem lén dữ liệu của người khác.
+#### A. Sơ đồ 5 Mối Nối (Module Interfaces & Wiring) trong Hệ thống
+Hệ thống kết nối xuyên suốt từ giao diện xuống CSDL thông qua **5 mối nối chuẩn hóa** (mỗi mối nối đều đi qua **Interface / Contract**, không gọi cứng trực tiếp):
+
+```mermaid
+flowchart LR
+    UI["1. UI View / Razor<br>(XAML / .razor)"]
+    VM["ViewModel / Component<br>(CommunityToolkit.Mvvm)"]
+    API_C["IApiClient / IWebApiClient<br>+ JwtAuthHandler"]
+    PIPE["ASP.NET Middleware<br>+ JWT + ApiControllerBase"]
+    CORE["Core Services<br>(Billing, CheckIn, Member...)"]
+    ADAPT["Adapters<br>(IVietQr, INotification, ICamera)"]
+    UOW["IUnitOfWork<br>+ IGenericRepository"]
+    DB[("SQL Server 2022")]
+
+    UI -->|"Mối nối 1:<br>Data Binding & RelayCommand"| VM
+    VM -->|"Mối nối 2:<br>DTO Request/Response"| API_C
+    API_C -->|"Mối nối 3:<br>HTTPS JSON + Bearer Token<br>ApiResponse&lt;T&gt;"| PIPE
+    PIPE -->|"Mối nối 4:<br>Service Contracts + Claims"| CORE
+    CORE -->|"Mối nối 4b:<br>Adapter Contracts"| ADAPT
+    CORE -->|"Mối nối 5:<br>Entity + Transaction ACID"| UOW
+    UOW -->|"EF Core 8 / TCP 1433"| DB
+```
+
+Chi tiết từng mối nối dựa trên mã nguồn thực tế:
+
+1. **Mối nối 1 — Trong nội bộ Client (View $\leftrightarrow$ ViewModel $\leftrightarrow$ Hardware/Session):**
+   * *Desktop (WinUI 3):* Giao diện XAML (`CheckInCounterPage.xaml`, `LoginPage.xaml`) nối với `ViewModel` qua cơ chế **Two-Way Data Binding** (`[ObservableProperty]`, `[RelayCommand]`) của `CommunityToolkit.Mvvm` và các Event (như `OnLoginSuccess`). ViewModel không tự bật HTTP mà gọi qua `IApiClient` và các dịch vụ phần cứng `ICameraCaptureService`, `IQrDecoderService`.
+   * *Web (Blazor Server):* Các component (`.razor`) nối với `IWebApiClient`, `CustomAuthenticationStateProvider` (quản lý phiên qua `ProtectedLocalStorage` / `ProtectedSessionStorage`) và `IQrCodeService`.
+
+2. **Mối nối 2 — Mối nối Mạng (Client $\leftrightarrow$ Backend API qua `IApiClient` / `IWebApiClient`):**
+   * **Cầu nối dùng chung Contract:** Cả `GymManagement.Desktop.csproj` và `GymManagement.Web.csproj` **chỉ** tham chiếu tới `GymManagement.Server.Core.csproj` (để dùng chung DTOs như `LoginRequest`, `CheckInRequest`, `InvoiceDto`), tuyệt đối **không** tham chiếu `Server.Data`. Nhờ đó Client và Server dùng chung 1 khuôn mẫu dữ liệu, không bao giờ bị lệch tên trường JSON.
+   * **Cơ chế cắm rút linh hoạt (Pluggable Client):** Trong `App.xaml.cs` (Desktop) và `Program.cs` (Web), biến môi trường `USE_MOCK_API` cho phép tráo đổi ngay lập tức giữa `HttpApiClient`/`WebApiClient` (gọi API thật) và `MockApiClient`/`MockWebApiClient` (test giao diện độc lập khi chưa bật Server) mà **không cần sửa 1 dòng code ở ViewModel**.
+   * **Cơ chế tự động gắn Token:** Ở Desktop, mọi request đi qua `JwtAuthenticationHeaderHandler` (`DelegatingHandler`). Mối nối này tự động lấy JWT từ `IAdminSessionService` nhét vào Header `Authorization: Bearer <token>`, và nếu Server trả về `401 Unauthorized` thì tự động gọi `NotifySessionExpired()` để đá người dùng về trang đăng nhập.
+
+3. **Mối nối 3 — Đường ống API & Chuyển đổi Lỗi (`Program.cs` $\leftrightarrow$ `ApiControllerBase` $\leftrightarrow$ `Core Services`):**
+   * Mọi request từ mạng vào đều phải đi qua trạm kiểm soát tuần tự: `GlobalExceptionHandlingMiddleware` $\rightarrow$ `UseHttpsRedirection()` $\rightarrow$ `UseAuthentication()` $\rightarrow$ `UseAuthorization()` $\rightarrow$ `Controller`.
+   * **Chuẩn hóa đầu ra (`ApiResponse<T>`):** Mọi Controller đều kế thừa `ApiControllerBase` (route chuẩn `api/v1/[controller]`) và trả về thống nhất 1 phong bì JSON: `ApiResponse<T>(Success, Data, ErrorCode, Message)`.
+   * **Mối nối xử lý ngoại lệ (Exception Translation):** Tầng `Server.Core` hoàn toàn "mù" về HTTP — khi có lỗi nghiệp vụ, Service chỉ ném `ValidationException`, `NotFoundException`, hoặc `BusinessRuleException`. Tại ranh giới API, `GlobalExceptionHandlingMiddleware` bắt các ngoại lệ này và dịch sang HTTP Status Code chuẩn (`400 Bad Request`, `404 Not Found`, `409 Conflict`, `401 Unauthorized`) kèm JSON `ApiErrorResponse`.
+
+4. **Mối nối 4 — Liên Module trong Nghiệp vụ & Cổng Ngoại vi (`Core Services` $\leftrightarrow$ `Adapters`):**
+   * Các module nghiệp vụ (`BillingService`, `CheckInService`, `PtService`...) không phụ thuộc trực tiếp vào thư viện bên thứ ba hay HTTP của ngân hàng. Chúng giao tiếp qua 3 Adapter Contracts: `IVietQrAdapter`, `INotificationAdapter`, `ICameraScannerAdapter`.
+   * *Ví dụ mối nối phối hợp trong `BillingService.ConfirmPaymentAsync`:*
+     1. Gọi `IVietQrAdapter` để đối soát giao dịch ngân hàng.
+     2. Mở Transaction qua `IUnitOfWork.ExecuteTransactionAsync(...)` để đồng thời cập nhật `Invoice` (`PAID`) và kích hoạt `MemberSubscription` (`ACTIVE`).
+     3. **Chỉ sau khi Transaction Commit thành công** (`shouldSendReceipt == true`), `BillingService` mới gọi `INotificationAdapter` (`SendReceiptAsync`) để gửi biên lai. *(Tách khỏi transaction để tránh gửi thông báo thật khi DB lỡ bị Rollback).*
+
+5. **Mối nối 5 — Ranh giới Lưu trữ (`Server.Core` $\leftrightarrow$ `Server.Data` qua `IUnitOfWork`):**
+   * Áp dụng **Dependency Inversion**: `Server.Core` định nghĩa `IUnitOfWork` và `IGenericRepository<T>`; `Server.Data` triển khai bằng EF Core 8 và đăng ký vào DI Container thông qua `AddServerDataRepositories()` & `AddServerDataAdapters()` trong `DependencyInjection.cs`.
+   * Trong `UnitOfWork.cs`, tất cả các Repository (`Invoice`, `MemberSubscription`, `CheckInLog`...) được quản lý trong `ConcurrentDictionary` dùng chung **1 thể hiện `GymDbContext` duy nhất** trong mỗi HTTP Request, giúp nhiều module ghi nhiều bảng vẫn nằm trọn trong 1 Transaction ACID.
+
+---
+
+#### B. Quá trình xây dựng Tham số qua Mối nối & Những Lưu ý Sống còn
+Khi thầy hỏi: *"Tham số đi qua chỗ nối được đóng gói và kiểm soát như thế nào? Có lưu ý gì không?"*, bạn trình bày luồng đi của một tham số cụ thể (ví dụ: `CheckInRequest` hoặc `CreateInvoiceRequest`):
+
+1. **Bước 1 — Đóng gói từ Client:** ViewModel thu thập input trên UI, bọc vào immutable **DTO/Record** (ví dụ `LoginRequest(Username, Password)` hoặc `CheckInRequest`) rồi serialize thành JSON gửi qua `HttpClient`.
+2. **Bước 2 — Sàng lọc tại cửa ngõ API:** ASP.NET Core tự động chạy Model Binding & Validation; nếu sai định dạng, `InvalidModelStateResponseFactory` trong `Program.cs` chặn ngay tại cửa và trả `400 Bad Request` (`VALIDATION_ERROR`) trước khi chạm vào Controller.
+3. **Bước 3 — Bơm ngữ cảnh bảo mật tại Controller (Chống giả mạo tham số):** Controller **không nhận `AdminId` hay `UserName` từ body/URL do Client tự khai** cho các tác vụ nhạy cảm. Thay vào đó, Controller gọi `GetCurrentUserName()` trong `ApiControllerBase` để rút `ClaimTypes.NameIdentifier` / `sub` trực tiếp từ **JWT Token đã được giải mã**, rồi mới truyền làm tham số xuống Service:
+   ```csharp
+   // CheckInController.cs: Lấy danh tính Admin trực tiếp từ JWT Claims, không tin input client
+   string adminId = GetCurrentUserName();
+   var response = await _checkInService.CheckInWithQrAsync(request.QrCode, adminId, cancellationToken);
+   ```
+4. **4 Lưu ý kỹ thuật quan trọng ở các mối nối:**
+   * *Chống lệch Contract & Tham chiếu vòng:* Kiểm soát trong CI để `Server.Core` và `Client` không bao giờ tham chiếu `Server.Data`.
+   * *Timeout & Hủy tác vụ (`CancellationToken`):* Mọi `HttpClient` đặt `Timeout = 15s`; mọi mối nối từ Controller $\rightarrow$ Service $\rightarrow$ Repository đều truyền xuyên suốt `CancellationToken` để giải phóng kết nối SQL Server ngay nếu người dùng tắt app giữa chừng.
+   * *Idempotency / Chống nhấn đúp ở mối nối UI:* Trong `LoginViewModel` và `CheckInCounterViewModel` luôn kiểm tra cờ `if (IsLoading) return;` hoặc `Interlocked` flag để tránh bắn 2 request trùng nhau qua mạng.
+   * *Không rò rỉ dữ liệu ở DTO đầu ra:* Chỉ map đúng các trường cần hiển thị sang `MemberDto`/`InvoiceDto`, loại bỏ `PasswordHash`.
+
+---
+
+#### C. Debug Web Service & Phòng thủ Bảo mật API (Bài học từ vụ lộ dữ liệu BKHN)
+1. **Công cụ Debug mối nối Web API thực tế:**
+   * **Swagger UI (`/swagger`) & file `.http` (`GymManagement.Server.Api.http`):** Kiểm tra trực quan Schema JSON input/output, test Bearer Token và mã HTTP trả về ngay trên trình duyệt/IDE.
+   * **Integration Tests (`GymManagement.Server.ApiTests`):** Dùng `WebApplicationFactory<Program>` dựng server ảo trong bộ nhớ để debug tự động toàn bộ đường đi từ HTTP Request $\rightarrow$ Middleware $\rightarrow$ Controller $\rightarrow$ Service $\rightarrow$ Response (`200 OK`, `400`, `401`, `403`, `409`).
+   * **Structured Logging:** `GlobalExceptionHandlingMiddleware` và `UnitOfWork` ghi log chi tiết khi có lỗi tại mối nối mà vẫn che giấu StackTrace nội bộ (`"An unexpected error occurred."`) khi trả về Client ở lỗi `500`.
+2. **Tại sao vụ BKHN bị hack lộ dữ liệu giảng viên & Cách hệ thống em phòng chống 100%:**
+   * *Nguyên nhân phổ biến:* Trả thẳng Entity CSDL ra API (lộ cột mật khẩu/nội bộ), bỏ quên `[Authorize]` ở API nội bộ, và dính lỗ hổng **IDOR (Insecure Direct Object References)** — kẻ tấn công sửa `id` trên URL/Request để đọc dữ liệu người khác.
+   * *Lớp phòng vệ trong Gym Management:*
+     * **Bảo mật mặc định (`FallbackPolicy`):** Trong `Program.cs`, cấu hình `FallbackPolicy = RequireAuthenticatedUser()` khóa toàn bộ API. Chỉ những endpoint công khai mới được mở bằng `[AllowAnonymous]` (như `/login`, `/health`); các endpoint quản trị khóa chặt bằng Policy `AdminOnly`, `PtOnly`, `MemberOnly`.
+     * **Chống rò rỉ Entity:** 100% dùng DTO đầu ra, không bao giờ serialize trực tiếp Entity EF Core.
+     * **Chống IDOR triệt để:** Controller rút danh tính người dùng từ JWT Claims (`GetCurrentUserName()`) chứ không tin tham số ID do Client gửi lên.
+
+---
 
 ### 4.4. Lập trình Cơ sở Dữ liệu (ORM & Data Access)
 * **Công nghệ:** ORM **Entity Framework Core 8.0** trên nền **SQL Server 2022**.
