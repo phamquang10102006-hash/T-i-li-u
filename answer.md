@@ -1,7 +1,7 @@
 # BỘ 250 CÂU TRẢ LỜI ONBOARDING & PHẢN BIỆN KIẾN TRÚC HỆ THỐNG
 # HỆ THỐNG QUẢN LÝ PHÒNG TẬP THỂ THAO (GYM MANAGEMENT SYSTEM)
 
-> **Tài liệu câu hỏi tương ứng:** [`Onboarding_Discovery_Questions.md`](Onboarding_Discovery_Questions.md)  
+> **Tài liệu câu hỏi tương ứng:** [`Onboarding_Discovery_Questions.md`](questions.md)  
 > **Phong cách:** Trả lời trực diện, ngắn gọn (2–4 câu/đáp án), đối chiếu chính xác với mã nguồn, cấu hình và lược đồ thực tế trong repository.
 
 ---
