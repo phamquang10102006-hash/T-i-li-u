@@ -169,7 +169,7 @@ erDiagram
   * **UC01 (Đăng nhập & Phân quyền truy cập):** Màn hình `LoginPage` (Desktop/Web).
   * **UC07.1 (Tạo tài khoản & Phân quyền nhân sự):** Màn hình `StaffManagementPage` (Desktop).
 * **Phục vụ như thế nào (Cơ chế kỹ thuật)?**
-  * *Khi Đăng nhập (UC01):* Sau khi người dùng nhập đúng tài khoản, hàm `LoginAsync` chạy lệnh `INNER JOIN Role ON [User].RoleID = Role.RoleID` để lấy `RoleName`. Hệ thống nạp `RoleName` vào danh sách Claims của **JWT Token** (`ClaimTypes.Role`). Phía Client giải mã Token này để điều hướng: nếu là `ADMIN` $\rightarrow$ mở WinUI 3 Desktop; nếu là `PT`/`MEMBER` $\rightarrow$ mở Web Portal.
+  * *Khi Đăng nhập (UC01):* Sau khi xác thực thành công trong `AuthService.LoginAsync`, hệ thống lấy `user.RoleId` (khóa ngoại trỏ sang `Role`), chuẩn hóa qua `NormalizeRole(user.RoleId)` thành `"SuperAdmin"`, `"Admin"`, `"PT"`, hoặc `"Member"`, rồi nạp vào `ClaimTypes.Role` trong danh sách `var claims = new List<Claim>` tại hàm `GenerateJwtToken` (`AuthService.cs`). Sau khi ký HMAC-SHA256 thành chuỗi JWT gửi về Client, mỗi request tiếp theo gửi lên sẽ được `AddJwtBearer` (`Program.cs`, cấu hình `RoleClaimType = ClaimTypes.Role`) giải mã lại để kiểm tra Policy (`AdminOnly`, `PtOnly`, `MemberOnly`). Đồng thời Client dựa vào `LoginResponse.Role` (hoặc `ClaimsPrincipal` trong `CustomAuthenticationStateProvider` trên Web Blazor) để điều hướng đúng không gian làm việc.
   * *Khi Tạo tài khoản nhân sự (UC07.1):* Super Admin mở modal thêm nhân viên, chọn chức vụ trong ComboBox. Hệ thống đọc danh sách từ bảng `Role` để render dropdown, đồng thời kiểm tra tính hợp lệ của `RoleID` qua khóa ngoại `FK_User_Role` trước khi ghi vào CSDL.
 * **Câu hỏi xoáy:** *"Sao không dùng Enum số nguyên trong code C# mà phải tạo bảng trong CSDL?"*
   * $\rightarrow$ **Đáp án:** *"Dạ để đảm bảo tính **Toàn vẹn tham chiếu (Referential Integrity)** thông qua Foreign Key với bảng `[User]`. CSDL sẽ tự động từ chối nếu có ai cố tình INSERT một tài khoản có Role rác không hợp lệ."*
@@ -187,9 +187,9 @@ erDiagram
   * **UC04.1 & UC04.4:** Quản lý hồ sơ chuyên môn PT và phân công PT phụ trách.
   * **UC07.1 & UC07.3:** Quản trị tài khoản nhân viên và khóa/mở khóa tài khoản.
 * **Phục vụ như thế nào (Cơ chế kỹ thuật)?**
-  * *Xác thực đăng nhập (UC01):* Hàm `LoginAsync` truy vấn `SELECT * FROM [User] WHERE UserName = @input AND Status = 'ACTIVE'`. Sau đó gọi `BCrypt.Verify(inputPassword, user.PasswordHash)`. Nếu sai mật khẩu hoặc tài khoản có `Status == 'BLOCKED'`, hệ thống từ chối cấp Token và báo lỗi ra màn hình.
-  * *Tiếp nhận hội viên (UC02.1) & Nhân sự (UC07.1):* Tiếp nhận DTO từ form giao diện, kiểm tra trùng SĐT/Email, băm mật khẩu qua `BCrypt.HashPassword(defaultPass)`, thực thi `INSERT INTO [User]` với `Status = 'ACTIVE'`, `created_at = GETDATE()`.
-  * *Khóa tài khoản (UC07.3):* Khi nhân viên nghỉ việc hoặc hội viên vi phạm nội quy, Admin bấm khóa $\rightarrow$ Hệ thống chạy lệnh `UPDATE [User] SET Status = 'BLOCKED' WHERE UserName = @targetUser`. Người dùng này sẽ bị thu hồi quyền đăng nhập ngay lập tức.
+  * *Xác thực đăng nhập (UC01):* Hàm `LoginAsync` trong `AuthService.cs` truy vấn bảng `[User]` theo `UserName` hoặc `Email`, kiểm tra `Status` (nếu `LOCKED` $\rightarrow$ chặn báo khóa; khác `ACTIVE` $\rightarrow$ từ chối). Sau đó gọi `BCrypt.Verify(request.Password, user.PasswordHash)`. Nếu sai mật khẩu, hệ thống ném `UnauthorizedAccessException` và trả về `401 Unauthorized`.
+  * *Tiếp nhận hội viên (UC02.1) & Nhân sự (UC07.1):* Tiếp nhận DTO từ form giao diện, kiểm tra trùng SĐT/Email, băm mật khẩu qua `BCrypt.HashPassword(...)`, thực thi `INSERT INTO [User]` với `Status = 'ACTIVE'`, `created_at = GETDATE()`.
+  * *Khóa tài khoản (UC07.3):* Khi nhân viên nghỉ việc hoặc hội viên vi phạm nội quy, Admin bấm khóa $\rightarrow$ Hệ thống cập nhật `Status = 'LOCKED'` (hoặc khóa qua `SetUserStatusAsync`) trên bảng `[User]` để thu hồi quyền đăng nhập ở lần xác thực tiếp theo.
 * **Câu hỏi xoáy:** *"Tại sao em không tách làm 3 bảng: `Admin`, `PT`, `Member`?"*
   * $\rightarrow$ **Đáp án:** *"Dạ để **tối ưu hóa luồng xác thực đăng nhập duy nhất (Single Authentication Pipeline)**. API chỉ cần truy vấn đúng 1 bảng duy nhất khi người dùng đăng nhập, tránh lặp lại các cột chung (Họ tên, SĐT, PasswordHash), và giúp việc luân chuyển vai trò nhân sự cực kỳ linh hoạt mà không phải di chuyển dữ liệu giữa các bảng."*
 
